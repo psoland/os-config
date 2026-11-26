@@ -51,6 +51,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   ];
 
   dontPatchShebangs = true;
+  # Keep upstream's multi-platform native prebuilds, including signed binaries.
+  dontStrip = true;
+  dontPatchELF = true;
 
   buildPhase = ''
     runHook preBuild
@@ -70,8 +73,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mkdir "$out/lib/deepseek-harness/node_modules/@deepseek-ai"
     for package in node_modules/.pnpm/node_modules/@deepseek-ai/*; do
       name="$(basename "$package")"
-      target="$(readlink "$package")"
-      ln -s "$out/lib/deepseek-harness/''${target#../../../../}" \
+      # Workspace links and published npm packages have different relative
+      # layouts inside pnpm's store. Resolve both from the source root.
+      target="$(realpath --relative-to="$PWD" "$package")"
+      case "$target" in
+        ../*|/*) echo "Dependency escapes the source root: $package" >&2; exit 1 ;;
+      esac
+      ln -s "$out/lib/deepseek-harness/$target" \
         "$out/lib/deepseek-harness/node_modules/@deepseek-ai/$name"
     done
 

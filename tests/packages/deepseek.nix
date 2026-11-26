@@ -12,6 +12,9 @@ pkgs.runCommand "deepseek-harness-smoke-check" { } ''
   export XDG_DATA_HOME="$HOME/.local/share"
   export XDG_STATE_HOME="$HOME/.local/state"
   mkdir -p "$HOME"
+  for name in dsh-app-boot libreoffice-kit libreoffice-kit-wasm; do
+    test -f "${package}/lib/deepseek-harness/node_modules/@deepseek-ai/$name/package.json"
+  done
   ${package}/bin/dsh --version | grep -F '${package.version}'
   ${package}/bin/dsh --help >/dev/null
   touch "$out"

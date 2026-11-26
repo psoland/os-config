@@ -36,11 +36,11 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "open-computer-use";
-  version = "0.3.1";
+  version = "1.1.6";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/open-computer-use/-/open-computer-use-${finalAttrs.version}.tgz";
-    hash = "sha512-q8gsh6Pqme7qiiLiDXWdsr6xs8TTO0zRaW1e8nEIigEg8uwBurPFp8CWbq8mPuLWxk+5lQqk2Tdq9iICj82WZQ==";
+    hash = "sha256-YEoMi7TPDi9RmQtOGsVVk6lba2TT/IMbYTPFpTS7r5I=";
   };
 
   sourceRoot = "package";

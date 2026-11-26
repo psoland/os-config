@@ -8,19 +8,20 @@
 }:
 
 let
-  revision = "044d8b7d2e5dceef7adc6e620e53e70707b88951";
+  # Includes the flowchart fixes, before the unrelated OpenTUI renderer migration.
+  revision = "6118c83b0153fc3bf40fb3542e0b88839e69b834";
   upstream = fetchFromGitHub {
     owner = "anomalyco";
     repo = "opencode";
     rev = revision;
-    hash = "sha256-f1xfxIqWKvVCMgdBUt589UgfVCKxkARIeppDCyXQkQk=";
+    hash = "sha256-qW+Rd48MEUo8YmqDxuOOX8HL2GkJPNbRrPHMY+Bgx+8=";
   };
 in
 buildNpmPackage {
   pname = "merman-nvim";
   version = "0.1.0-${builtins.substring 0 7 revision}";
   src = ./merman;
-  npmDepsHash = "sha256-u1hsRPJl2JeQcsmYiqfXSdKL2t6il9ZEaq8Ckor+Icw=";
+  npmDepsHash = "sha256-MMHa6FkjflvhnJ8If6Ao9VGiPeqFLuHndtguTokUrR0=";
   nativeBuildInputs = [
     esbuild
     makeWrapper

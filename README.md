@@ -16,6 +16,24 @@ Tmux's session picker also supports unobtrusive, aligned
 Herdr's [Balanced profile and agent integrations](config/herdr/README.md) are
 also managed through Home Manager, including an OpenCode V2 terminal bridge.
 
+[Rex configuration and plugins](config/rex/README.md) are managed for personal
+Spark and both Macs. macOS keeps the downloaded Rex app; dotfiles manage its Lua
+configuration, Rex Annotate, and Typst preview. Follow the one-time manual
+migration instructions before applying on a machine with an existing config.
+
+[Plannotator TUI](https://github.com/plannotator/plannotator-tui) is installed on
+all hosts through the shared Home Manager profile. Run `plannotator-tui plan.md`
+to annotate a plan, `plannotator-tui last` to review an agent reply, or
+`plannotator-tui review` to review local changes. The pinned release and platform
+hashes live in `packages/plannotator-tui.nix`; update them and reapply Home Manager
+to upgrade. Configuration and review state remain writable in its normal XDG
+directories; no agent hooks or Herdr plugins are installed.
+
+Build it independently with `nix build .#plannotator-tui` or launch it with
+`nix run .#plannotator-tui -- plan.md`. Validate the native CLI, all host profiles,
+and platform artifacts with
+`nix build --impure --no-link --file tests/plannotator/package.nix`.
+
 [Herdr Core](config/herdr/core.md) is installed alongside TUI for the native
 mobile app, with SSH-discoverable launchers and a shared-agent terminal workflow.
 
@@ -554,6 +572,16 @@ syncapply
 ```
 
 ## Spark vLLM model serving
+
+The default image is pinned to **v0.34.0**. Before recreating an existing
+container, verify CUDA 13 driver compatibility and test the model's quantization,
+tool/reasoning parsers, and generation settings. Model Runner V1 has been removed;
+remove `VLLM_USE_V2_MODEL_RUNNER=0` from any host-local overrides. The default
+block size changed from 16 to 64; use `extraArgs: ["--block-size", "16"]` in a
+model's local JSON if it requires the old behavior. The explicit 60% GPU memory
+budget is retained because this host shares its GPU with other processes.
+See the [upstream upgrade notes](https://github.com/vllm-project/vllm/releases/tag/v0.34.0).
+Updating dotfiles does not recreate running containers.
 
 Spark keeps the vLLM tooling and defaults in Home Manager, while the frequently
 changed model list is local to the host. Add or edit models in:

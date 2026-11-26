@@ -16,6 +16,14 @@ const fixtures = {
   gitGraph: "gitGraph\n commit\n branch feature\n checkout feature\n commit",
   timeline: "timeline\n title Release\n 2026 : Preview",
 };
+for (const source of [
+  "flowchart LR\n A[It's working] --> B[Done]",
+  'flowchart TD\n subgraph First["First stage"]\n A[One]\n end\n subgraph Second["Second stage"]\n B[Two]\n end\n First --> Second',
+]) {
+  const result = run({ source, width: 100 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).kind, "flowchart");
+}
 for (const [kind, source] of Object.entries(fixtures)) {
   const result = run({ source, width: 100 });
   assert.equal(result.status, 0, result.stderr);

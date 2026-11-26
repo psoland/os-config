@@ -3,11 +3,24 @@ allowBuilds:
   sharp: true
   workerd: true
 
+minimumReleaseAgeExclude:
+  - '@effect/platform-node-shared@4.1.6'
+  - '@effect/platform-node@4.1.6'
+  - '@effect/sql-d1@4.1.6'
+  - '@vitest/mocker@5.1.2'
+  - '@vitest/spy@5.1.2'
+  - effect@4.1.6
+  - vitest@5.1.2
+
 overrides:
-  '@effect/platform-node-shared': 4.0.0-rc.109
-  '@effect/sql-d1': 4.0.0-rc.109
-  '@effect/sql-sqlite-do': 4.0.0-rc.109
-  '@effect/vitest': 4.0.0-rc.109
+  '@effect/platform-node-shared': 4.1.6
+  '@effect/sql-d1': 4.1.6
+  '@effect/sql-sqlite-do': 4.1.6
+  '@effect/vitest': 4.1.6
+  # capnp-es still requires the TS 6 compiler; the project itself uses TS 7.
+  capnp-es>typescript: 6.0.3
+  '@cloudflare/unenv-preset>unenv': 2.0.0-rc.24
+  vite: 8.3.8
 
 patchedDependencies:
-  alchemy@2.0.0-beta.72: patches/alchemy@2.0.0-beta.72.patch
+  '@alchemy.run/cloudflare@2.0.0-beta.87': patches/@alchemy.run__cloudflare@2.0.0-beta.87.patch

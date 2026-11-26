@@ -151,7 +151,7 @@ describe("Alchemy ownership compatibility patch", () => {
 
 	it("guards all four remote resource types against implicit adoption", async () => {
 		const patch = await readFile(
-			join(import.meta.dirname, "patches", "alchemy@2.0.0-beta.72.patch"),
+			join(import.meta.dirname, "patches", "@alchemy.run__cloudflare@2.0.0-beta.87.patch"),
 			"utf8",
 		);
 
@@ -172,7 +172,7 @@ describe("Alchemy ownership compatibility patch", () => {
 
 	it("keeps an application owned when its id lookup transiently fails", async () => {
 		const conflicts = await installedPredicate(
-			"alchemy/lib/Cloudflare/Access/Application.js",
+			"@alchemy.run/cloudflare/lib/Access/Application.js",
 			/if \((existingAtDomain\?\.id\s*&&\s*existingAtDomain\.id !== output\?\.applicationId\s*&&\s*!news\.adopt)\) \{/s,
 			["existingAtDomain", "output", "news"],
 		);
@@ -181,9 +181,25 @@ describe("Alchemy ownership compatibility patch", () => {
 		expect(conflicts({ id: "another" }, { applicationId: "ours" }, { adopt: false })).toBe(true);
 	});
 
+	it.each([
+		["Tunnel/Tunnel.js", "tunnelId"],
+		["Access/Policy.js", "policyId"],
+	])("guards name-based recovery in %s", async (path, id) => {
+		const conflicts = await installedPredicate(
+			`@alchemy.run/cloudflare/lib/${path}`,
+			/if \((existing\?\.id\s*&&\s*existing\.id !== output\?\.(?:tunnelId|policyId)\s*&&\s*!news\.adopt)\) \{/s,
+			["existing", "output", "news"],
+		);
+
+		expect(conflicts({ id: "another" }, undefined, { adopt: false })).toBe(true);
+		expect(conflicts({ id: "another" }, { [id]: "ours" }, { adopt: false })).toBe(true);
+		expect(conflicts({ id: "ours" }, { [id]: "ours" }, { adopt: false })).toBe(false);
+		expect(conflicts(undefined, undefined, { adopt: false })).toBe(false);
+	});
+
 	it("does not accept a DNS create race without a persisted matching id", async () => {
 		const ownsRacedRecord = await installedPredicate(
-			"alchemy/lib/Cloudflare/DNS/Record.js",
+			"@alchemy.run/cloudflare/lib/DNS/Record.js",
 			/Effect\.flatMap\(\(existing\) =>\s*(output\?\.recordId\s*&&\s*existing\?\.id === output\.recordId)\s*\?/s,
 			["existing", "output"],
 		);

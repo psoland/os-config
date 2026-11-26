@@ -54,7 +54,7 @@ replaces the incompatible upstream V1 file; `herdr integration status` may still
 say OpenCode is **not installed** because that command only checks the old file.
 Do not reinstall it to clear that message.
 
-Herdr 0.8.0 launches `opencode --session <id>` when restoring an OpenCode pane.
+Herdr launches `opencode --session <id>` when restoring an OpenCode pane.
 The dotfiles install V2 as `opencode` on Linux and Apple Silicon macOS, with
 `opencode2` pointing to that same binary. This removes the previous V1/V2
 executable mismatch. End-to-end restoration should still be checked in Herdr.

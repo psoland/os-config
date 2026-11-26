@@ -22,13 +22,13 @@
 
     # Hunk diff viewer
     hunk = {
-      url = "github:modem-dev/hunk/v0.22.0";
+      url = "github:modem-dev/hunk/v0.25.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
     # Terminal workspace manager for AI coding agents
     herdr = {
-      url = "github:herdrdev/herdr/v0.8.0";
+      url = "github:herdrdev/herdr/v0.9.5";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -42,7 +42,7 @@
     # Plugin-based agent harness from DeepSeek AI.
     deepseek-harness = {
       # Pin releases because the Nix dependency hash must match pnpm-lock.yaml.
-      url = "github:deepseek-ai/deepseek-harness/dsh-v0.1.3-alpha.2";
+      url = "github:deepseek-ai/deepseek-harness/dsh-v0.2.3-alpha.2";
       flake = false;
     };
 
@@ -271,6 +271,8 @@
         {
           knowit-pdf = pkgs.callPackage ./packages/knowit-pdf.nix { };
           merman-nvim = pkgs.callPackage ./packages/merman.nix { };
+          plannotator-tui = pkgs.callPackage ./packages/plannotator-tui.nix { };
+          rex-typst = pkgs.callPackage ./packages/rex-typst.nix { };
           pdf = markdown-pdf;
           inherit markdown-pdf;
           caddy-cloudflare = pkgs.callPackage ./packages/caddy-cloudflare.nix { };

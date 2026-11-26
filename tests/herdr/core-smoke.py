@@ -102,7 +102,9 @@ def main():
             raise AssertionError(f"Terminal never printed {text!r}")
 
         try:
-            assert "0.1.21" in subprocess.check_output(
+            assert subprocess.check_output(
+                [args.core, "--version"], env=env, text=True
+            ) == subprocess.check_output(
                 [str(local_bin / "hc"), "--version"],
                 env=env,
                 text=True,

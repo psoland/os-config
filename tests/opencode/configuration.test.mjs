@@ -33,6 +33,16 @@ test("tmux attention is a CLI-only plugin with a portable runtime entrypoint", a
   assert.match(entry, /createEffect/)
 })
 
+test("Knowit gateway plugin and launchers are removed", async () => {
+  assert.equal(server.providers["knowit-ai-gateway"], undefined)
+  const module = await readFile(new URL("../../modules/home/programs/opencode2.nix", import.meta.url), "utf8")
+  assert.doesNotMatch(module, /^\s*voc2(?:-[\w-]+)?\s*=/m)
+  await assert.rejects(
+    readFile(new URL("../opencode-knowit-ai-gateway-plugin/package.json", root), "utf8"),
+    { code: "ENOENT" },
+  )
+})
+
 test("shared config grants custom agents full access without overriding built-in permissions", () => {
   assert.equal(server.agents, undefined)
   assert.equal(server.permissions, undefined)

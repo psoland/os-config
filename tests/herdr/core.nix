@@ -25,7 +25,7 @@ let
   };
 in
 assert lib.all configured homes;
-assert core.version == "0.1.21";
+assert core.version == "0.1.22";
 assert mac.dontFixup;
 assert lib.elem "aarch64-darwin" core.meta.platforms;
 pkgs.runCommand "herdr-core-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''

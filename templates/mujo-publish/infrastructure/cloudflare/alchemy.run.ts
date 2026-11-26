@@ -13,7 +13,7 @@ import {
 import { isIP } from "node:net";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Output from "alchemy/Output";
 import * as Provider from "alchemy/Provider";
 import {
@@ -21,6 +21,7 @@ import {
 	type Resource as ResourceDefinition,
 } from "alchemy/Resource";
 import * as Config from "effect/Config";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
@@ -265,6 +266,11 @@ interface ConnectorTokenFileProps {
 	token: Redacted.Redacted<string>;
 }
 
+class ConnectorTokenWriteError extends Data.TaggedError("ConnectorTokenWriteError")<{
+	message: string;
+	cause: unknown;
+}> {}
+
 type ConnectorTokenFileResource = ResourceDefinition<
 	"Mujo.ConnectorTokenFile",
 	ConnectorTokenFileProps,
@@ -284,10 +290,11 @@ const ConnectorTokenFileProvider = () =>
 		reconcile: ({ news }) =>
 			Effect.tryPromise({
 				try: () => writeConnectorToken(news.path, news.token),
-				catch: (error) =>
-					error instanceof Error
-						? error
-						: new Error(`Could not write the cloudflared token to ${news.path}`),
+				catch: (cause) =>
+					new ConnectorTokenWriteError({
+						message: `Could not write the cloudflared token to ${news.path}`,
+						cause,
+					}),
 			}),
 		// Local secret files are deliberately retained during Cloudflare teardown.
 		delete: () => Effect.void,
@@ -321,16 +328,16 @@ export default Alchemy.Stack(
 		state: Cloudflare.state(),
 	},
 	Effect.gen(function* () {
-		const accessMode = yield* Config.string("MUJO_ACCESS_MODE");
+		const accessMode = yield* Config.String("MUJO_ACCESS_MODE");
 		const rawConfiguration: RawConfiguration = {
-			hostname: yield* Config.string("MUJO_HOSTNAME"),
-			originUrl: yield* Config.string("MUJO_ORIGIN_URL"),
+			hostname: yield* Config.String("MUJO_HOSTNAME"),
+			originUrl: yield* Config.String("MUJO_ORIGIN_URL"),
 			accessMode,
 			accessEmail:
 				accessMode === "zero-trust"
-					? yield* Config.string("MUJO_ACCESS_EMAIL")
+					? yield* Config.String("MUJO_ACCESS_EMAIL")
 					: undefined,
-			tokenFile: yield* Config.string("CLOUDFLARED_TOKEN_FILE"),
+			tokenFile: yield* Config.String("CLOUDFLARED_TOKEN_FILE"),
 		};
 		const configuration = yield* Effect.sync(() =>
 			validateConfiguration(rawConfiguration),

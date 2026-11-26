@@ -52,16 +52,16 @@
     "deepseek-harness": {
       "flake": false,
       "locked": {
-        "lastModified": 1788781535,
-        "narHash": "sha256-lORF4FwGFBJlXOsbhILhj4olWJZL+sO2pRKtOYtX8/4=",
+        "lastModified": 1795337428,
+        "narHash": "sha256-rahOnpB3BGTEg5hscD6YlRWgCRNmhW00YF0j43AuSTU=",
         "owner": "deepseek-ai",
         "repo": "deepseek-harness",
-        "rev": "82a5fd61a7cf5c293cec4bdff68f455398d685e9",
+        "rev": "4b399c39a6d1479cd84ca591b4d7c88e24d38a96",
         "type": "github"
       },
       "original": {
         "owner": "deepseek-ai",
-        "ref": "dsh-v0.1.3-alpha.2",
+        "ref": "dsh-v0.2.3-alpha.2",
         "repo": "deepseek-harness",
         "type": "github"
       }
@@ -110,16 +110,16 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1785783176,
-        "narHash": "sha256-empFQ+hrnCh2JhOzQRWSCLV0YoZC3DXW3bY6k8YuJjk=",
+        "lastModified": 1791993401,
+        "narHash": "sha256-N7e7oCKxeCoxek6UT8Lweq16rSsQQi34QMb7C2iNpm8=",
         "owner": "herdrdev",
         "repo": "herdr",
-        "rev": "346411fa21afd297f5ed3b3fa56f9e3fbf7654b7",
+        "rev": "2ecf19a92fc3a7fff75b6ce3655ef04f4625ec01",
         "type": "github"
       },
       "original": {
         "owner": "herdrdev",
-        "ref": "v0.8.0",
+        "ref": "v0.9.5",
         "repo": "herdr",
         "type": "github"
       }
@@ -131,11 +131,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795618997,
-        "narHash": "sha256-d9Osol//t6hqeo1xlspsYMbhTJK507h6t0EmPyF5Db0=",
+        "lastModified": 1795686323,
+        "narHash": "sha256-4iRcuQObXq+6JrmHkCUjevZ4L0Wy97MkUE8BeOaCgRs=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "6a13737c0ed27c7c285f59e3be423ed972aa605f",
+        "rev": "567216631dfccee23b32288de037b1339918144c",
         "type": "github"
       },
       "original": {
@@ -153,16 +153,16 @@
         "systems": "systems_2"
       },
       "locked": {
-        "lastModified": 1788999234,
-        "narHash": "sha256-dc4/xLAyQe7mL/KMcpjsjgHzgf0tRomQAemVABwUWFY=",
+        "lastModified": 1794417107,
+        "narHash": "sha256-aa1oxfN/310nNKnurTyKh5RsaFmgEOKf5n2DFm0vtKk=",
         "owner": "modem-dev",
         "repo": "hunk",
-        "rev": "3fdfde2dd77eb93802c43304c8edd34d79ce81de",
+        "rev": "03f7ea41946da29e6e814165af70247fdca03912",
         "type": "github"
       },
       "original": {
         "owner": "modem-dev",
-        "ref": "v0.22.0",
+        "ref": "v0.25.0",
         "repo": "hunk",
         "type": "github"
       }

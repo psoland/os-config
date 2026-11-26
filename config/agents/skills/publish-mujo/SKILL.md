@@ -96,8 +96,10 @@ When project-specific publishing infrastructure does not exist:
 5. Add the provided ignore snippet, adapting only its path if needed.
 6. Run `pnpm install --frozen-lockfile` and `pnpm run check` inside the
    infrastructure directory.
-7. Configure `pnpm exec alchemy login --profile mujo --configure` only when the
-   named profile is not usable.
+7. Keep a working named profile. If `mujo` does not exist, create it with
+   `pnpm exec alchemy profile create mujo`. Connect or reconfigure Cloudflare with
+   `pnpm exec alchemy profile edit --profile mujo` only when the profile is not
+   usable; the old top-level `alchemy login` command no longer exists.
 
 For persistent selected content, set `MUJO_ORIGIN_URL` to the chosen fixed
 loopback port and render `mujo-selected-content.service` from

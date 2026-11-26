@@ -10,11 +10,12 @@ let
   rex = inputs.rex.packages.${pkgs.stdenv.hostPlatform.system}.rex;
 in
 {
-  imports = [ inputs.rex.homeModules.default ];
+  imports = [ ./rex-config.nix ];
 
   programs.rex = {
     enable = true;
     package = rex;
+    config = ../../../config/rex/spark.lua;
     # The guard needs programs.ssh.enable, which this repo leaves off; outgoing
     # ssh from a Rex terminal would send TERM=xterm-rex. Run `rex terminfo setup`
     # if that becomes a problem on a target host.

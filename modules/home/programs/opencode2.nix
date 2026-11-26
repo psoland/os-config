@@ -34,8 +34,5 @@
     oc2-stop = "opencode2 service stop";
     oc2-reload = "opencode2 service restart";
     oc2-status = "opencode2 service status";
-    voc2 = "varlock run -p \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin\" --inject vars -- node --experimental-strip-types \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin/launch.ts\" opencode2 --standalone";
-    voc2-start = "varlock run -p \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin\" --inject vars -- node --experimental-strip-types \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin/launch.ts\" opencode2 service start";
-    voc2-reload = "varlock run -p \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin\" --inject vars -- node --experimental-strip-types \"$HOME/.dotfiles/config/opencode-knowit-ai-gateway-plugin/launch.ts\" opencode2 service restart";
   };
 }

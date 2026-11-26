@@ -3,7 +3,7 @@
 This directory owns one persistent named Cloudflare Tunnel, one proxied
 `mujo.no` CNAME, and optional email-restricted Cloudflare Access resources. It
 does not build or run the application. The workspace file pins Effect's matching
-release-candidate packages and allowlists the pinned dependencies that use
+stable 4.1 packages and allowlists the pinned dependencies that use
 install scripts.
 
 ## Instantiate the template
@@ -32,7 +32,7 @@ and port must exactly match `MUJO_ORIGIN_URL`. This unit owns only the helper
 server, never an application supplied by the project.
 
 Do not change or remove logical IDs after the first deployment. The pinned
-Alchemy dependency carries a narrow compatibility patch that marks tunnel and
+`@alchemy.run/cloudflare` dependency carries a narrow compatibility patch that marks tunnel and
 Access policy discoveries as unowned and rejects apply-time DNS and Access
 application collisions when deferred outputs prevent a planning probe. Do not
 use Alchemy's `--adopt` option: a pre-existing DNS record, tunnel, Access
@@ -75,13 +75,17 @@ filter paths and file names; they do not inspect file contents, so select a
 deliberately public directory rather than relying on the helper to discover
 secrets.
 
-Install the pinned dependencies and configure the named profile if necessary:
+Install and check the pinned dependencies:
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm exec alchemy login --profile mujo --configure
 pnpm run check
 ```
+
+Keep an existing working `mujo` authentication profile. If it does not exist,
+create it with `pnpm exec alchemy profile create mujo`, then connect or
+reconfigure Cloudflare with `pnpm exec alchemy profile edit --profile mujo`.
+The old top-level `alchemy login` command is no longer available.
 
 ## Plan and deploy
 

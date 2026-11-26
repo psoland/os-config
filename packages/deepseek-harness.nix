@@ -1,32 +1,51 @@
 {
   lib,
+  stdenv,
   stdenvNoCC,
+  fetchurl,
   fetchPnpmDeps,
   makeWrapper,
   nodejs_24,
+  nodejs-slim_24,
   pnpm_11,
   pnpmConfigHook,
   src,
 }:
-
+let
+  # DSH rejects older Node patch releases; retire this once nixpkgs catches up.
+  node =
+    if lib.versionAtLeast nodejs_24.version "24.22.3" then
+      nodejs_24
+    else
+      nodejs_24.override {
+        nodejs-slim = nodejs-slim_24.overrideAttrs {
+          version = "24.22.3";
+          src = fetchurl {
+            url = "https://nodejs.org/dist/v24.22.3/node-v24.22.3.tar.xz";
+            hash = "sha256-SMo6qKmwITM1aSLvT8gCAOAFmMgKTvRG98OaRZIiWT0=";
+          };
+        };
+      };
+in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "deepseek-harness";
-  version = "0.1.3-alpha.2";
+  version = "0.2.3-alpha.2";
 
   inherit src;
 
-  DSH_CLIENT_COMMIT_HASH = "b0a7d2c";
+  DSH_CLIENT_COMMIT_HASH = builtins.substring 0 7 src.rev;
 
   pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     pnpm = pnpm_11;
     fetcherVersion = 4;
-    hash = "sha256-H4OTJCZeUXFxWIqpFo7E5HD76p/VDUSfkSzg1Ytyd4s=";
+    hash = "sha256-5eUkgQcMw6d6+yTzJMZgIYYeC/8RtfgIXnkEn+1a8HY=";
   };
 
   nativeBuildInputs = [
     makeWrapper
-    nodejs_24
+    node
+    stdenv.cc
     pnpm_11
     pnpmConfigHook
   ];
@@ -35,7 +54,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
   buildPhase = ''
     runHook preBuild
-    pnpm run build
+    pnpm run build:artifacts
     runHook postBuild
   '';
 
@@ -56,7 +75,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
         "$out/lib/deepseek-harness/node_modules/@deepseek-ai/$name"
     done
 
-    makeWrapper ${nodejs_24}/bin/node "$out/bin/dsh" \
+    makeWrapper ${node}/bin/node "$out/bin/dsh" \
       --add-flags "--expose-internals" \
       --add-flags "$out/lib/deepseek-harness/apps/cli/lib/bin.js"
 

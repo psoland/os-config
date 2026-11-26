@@ -22,7 +22,10 @@
     ../../profiles/home/common.nix
     ../../modules/home/programs/ghostty.nix
     ../../modules/home/programs/rangr.nix
+    ../../modules/home/programs/rex-config.nix
   ];
+
+  programs.rex.config = ../../config/rex/work-mac.lua;
 
   home.stateVersion = "25.11";
 

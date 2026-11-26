@@ -10,15 +10,18 @@ let
   open-computer-use = pkgs.callPackage ../../packages/open-computer-use.nix { };
   knowit-pdf = pkgs.callPackage ../../packages/knowit-pdf.nix { };
   markdown-pdf = pkgs.callPackage ../../packages/markdown-pdf.nix { };
+  plannotator-tui = pkgs.callPackage ../../packages/plannotator-tui.nix { };
   deepseek-harness = pkgs.callPackage ../../packages/deepseek-harness.nix {
     src = inputs.deepseek-harness;
   };
-  varlock = pkgs.runCommand "varlock-1.21.0" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
+  varlock = pkgs.runCommand "varlock-1.25.0" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
     mkdir -p "$out/lib/varlock" "$out/bin"
-    tar -xzf ${pkgs.fetchurl {
-      url = "https://registry.npmjs.org/varlock/-/varlock-1.21.0.tgz";
-      sha256 = "09yxqn03xi6796xg7401sgb6mg1kgjyla0mcxqqb5cpabdh19mzm";
-    }} -C "$out/lib/varlock" --strip-components=1
+    tar -xzf ${
+      pkgs.fetchurl {
+        url = "https://registry.npmjs.org/varlock/-/varlock-1.25.0.tgz";
+        hash = "sha256-ysUahWu3E05Riot2bOMNUmA1yqIntW6jzIB+qMxDBcc=";
+      }
+    } -C "$out/lib/varlock" --strip-components=1
     makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/varlock" --add-flags "$out/lib/varlock/bin/cli.js"
   '';
 in
@@ -66,6 +69,7 @@ in
       open-computer-use
       knowit-pdf
       markdown-pdf
+      plannotator-tui
       gh
       git-lfs
       lsof

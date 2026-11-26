@@ -1,0 +1,268 @@
+diff --git a/lib/Access/Application.js b/lib/Access/Application.js
+--- a/lib/Access/Application.js
++++ b/lib/Access/Application.js
+@@ -333,6 +333,13 @@
+                 applicationId: news.applicationId,
+                 message: `Cloudflare Access application ${news.applicationId} does not exist`,
+             });
++        }
++        if (news.type !== "warp" && typeof body.domain === "string") {
++            const existingAtDomain = yield* findByDomain(accountId, body.domain);
++            if (existingAtDomain?.id && existingAtDomain.id !== output?.applicationId && !news.adopt) {
++                return yield* Effect.fail(Object.assign(new Error(`Access application domain ${body.domain} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++            }
++            observed ??= existingAtDomain;
+         }
+         if (!observed && news.type === "warp") {
+             // Warp is a singleton per account — reuse any existing app.
+diff --git a/lib/Access/Policy.js b/lib/Access/Policy.js
+--- a/lib/Access/Policy.js
++++ b/lib/Access/Policy.js
+@@ -1,4 +1,5 @@
+ import * as zeroTrust from "@distilled.cloud/cloudflare/zero-trust";
++import { Unowned } from "alchemy/AdoptPolicy";
+ import { isResolved } from "alchemy/Diff";
+ import { createPhysicalName } from "alchemy/PhysicalName";
+ import * as Provider from "alchemy/Provider";
+@@ -167,7 +168,11 @@
+                 .pipe(Effect.orElseSucceed(() => undefined));
+         }
+         if (!observed) {
+-            observed = yield* findPolicyByName(acct, name);
++            const existing = yield* findPolicyByName(acct, name);
++            if (existing?.id && existing.id !== output?.policyId && !news.adopt) {
++                return yield* Effect.fail(Object.assign(new Error(`Access policy name ${name} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++            }
++            observed = existing;
+         }
+         // Ensure — create the policy if missing. Tolerate a race where a
+         // parallel actor created the same-named policy by re-observing.
+@@ -177,7 +182,7 @@
+                 .createAccessPolicy({ accountId: acct, ...policyBody(name, news) })
+                 .pipe(Effect.map(toObserved), Effect.catch((err) => Effect.gen(function* () {
+                 const existing = yield* findPolicyByName(acct, name);
+-                if (existing && existing.id)
++                if (existing?.id && (existing.id === output?.policyId || news.adopt))
+                     return existing;
+                 return yield* err;
+             })));
+@@ -287,7 +292,7 @@
+         const existing = yield* findPolicyByName(acct, name);
+         if (!existing || !existing.id)
+             return undefined;
+-        return {
++        const attrs = {
+             policyId: existing.id,
+             name: existing.name ?? name,
+             decision: existing.decision ?? olds?.decision ?? "allow",
+@@ -295,6 +300,7 @@
+             createdAt: existing.createdAt ?? undefined,
+             updatedAt: existing.updatedAt ?? undefined,
+         };
++        return Unowned(attrs);
+     }),
+ });
+ const policyBody = (name, news) => ({
+diff --git a/lib/DNS/Record.js b/lib/DNS/Record.js
+--- a/lib/DNS/Record.js
++++ b/lib/DNS/Record.js
+@@ -155,6 +155,9 @@
+                 priority: news.priority,
+             });
+             if (existing) {
++                if (existing.id !== output?.recordId) {
++                    return yield* Effect.fail(Object.assign(new Error(`DNS record (${news.name}, ${news.type}) is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++                }
+                 foundByScan = true;
+                 observed = existing;
+             }
+@@ -176,13 +179,10 @@
+                 content: body.content,
+                 data: body.data,
+                 priority: news.priority,
+-            }).pipe(Effect.flatMap((existing) => existing
++            }).pipe(Effect.flatMap((existing) => output?.recordId && existing?.id === output.recordId
+                 ? Effect.succeed({ record: existing, raced: true })
+                 : Effect.fail(new RecordUnexpectedResponse({
+-                    message: `Cloudflare reported an identical DNS record for ` +
+-                        `(${news.name}, ${news.type}), but none matches the declared ` +
+-                        `content. Cloudflare may store it in another form (e.g. ` +
+-                        `lowercased); declare \`content\` exactly as the existing record shows it.`,
++                    message: `DNS record (${news.name}, ${news.type}) was created concurrently by another resource`,
+                 }))))));
+             observed = created.record;
+             // A raced/adopted record is treated like a scanned-existing one so
+diff --git a/lib/Tunnel/Tunnel.js b/lib/Tunnel/Tunnel.js
+--- a/lib/Tunnel/Tunnel.js
++++ b/lib/Tunnel/Tunnel.js
+@@ -1,4 +1,5 @@
+ import * as zeroTrust from "@distilled.cloud/cloudflare/zero-trust";
++import { Unowned } from "alchemy/AdoptPolicy";
+ import { isResolved } from "alchemy/Diff";
+ import { createPhysicalName } from "alchemy/PhysicalName";
+ import * as Provider from "alchemy/Provider";
+@@ -151,7 +152,11 @@
+                 .pipe(Effect.orElseSucceed(() => undefined));
+         }
+         if (!observed) {
+-            observed = yield* findTunnelByName(name);
++            const existing = yield* findTunnelByName(name);
++            if (existing?.id && existing.id !== output?.tunnelId && !news.adopt) {
++                return yield* Effect.fail(Object.assign(new Error(`Tunnel name ${name} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++            }
++            observed = existing;
+         }
+         // Ensure — create if missing. Cloudflare rejects a duplicate
+         // name with a generic error; tolerate by adopting the
+@@ -281,7 +286,7 @@
+             accountId,
+             tunnelId: existing.id,
+         });
+-        return {
++        const attrs = {
+             tunnelId: existing.id,
+             tunnelName: existing.name ?? name,
+             accountTag: existing.accountTag ?? undefined,
+@@ -292,6 +297,7 @@
+                 "cloudflare"),
+             token: Redacted.make(token),
+         };
++        return Unowned(attrs);
+     }),
+ });
+ const createTunnelName = (id, name) => Effect.gen(function* () {
+diff --git a/src/Access/Application.ts b/src/Access/Application.ts
+--- a/src/Access/Application.ts
++++ b/src/Access/Application.ts
+@@ -759,6 +759,13 @@
+           applicationId: news.applicationId,
+           message: `Cloudflare Access application ${news.applicationId} does not exist`,
+         });
++      }
++      if (news.type !== "warp" && typeof body.domain === "string") {
++        const existingAtDomain = yield* findByDomain(accountId, body.domain);
++        if (existingAtDomain?.id && existingAtDomain.id !== output?.applicationId && !news.adopt) {
++          return yield* Effect.fail(Object.assign(new Error(`Access application domain ${body.domain} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++        }
++        observed ??= existingAtDomain;
+       }
+       if (!observed && news.type === "warp") {
+         // Warp is a singleton per account — reuse any existing app.
+diff --git a/src/Access/Policy.ts b/src/Access/Policy.ts
+--- a/src/Access/Policy.ts
++++ b/src/Access/Policy.ts
+@@ -1,4 +1,5 @@
+ import * as zeroTrust from "@distilled.cloud/cloudflare/zero-trust";
++import { Unowned } from "alchemy/AdoptPolicy";
+ import { isResolved } from "alchemy/Diff";
+ import { createPhysicalName } from "alchemy/PhysicalName";
+ import * as Provider from "alchemy/Provider";
+@@ -410,7 +411,11 @@
+           .pipe(Effect.orElseSucceed((): RawPolicy | undefined => undefined));
+       }
+       if (!observed) {
+-        observed = yield* findPolicyByName(acct, name);
++        const existing = yield* findPolicyByName(acct, name);
++        if (existing?.id && existing.id !== output?.policyId && !news.adopt) {
++          return yield* Effect.fail(Object.assign(new Error(`Access policy name ${name} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++        }
++        observed = existing;
+       }
+ 
+       // Ensure — create the policy if missing. Tolerate a race where a
+@@ -424,7 +429,7 @@
+             Effect.catch((err) =>
+               Effect.gen(function* () {
+                 const existing = yield* findPolicyByName(acct, name);
+-                if (existing && existing.id) return existing;
++                if (existing?.id && (existing.id === output?.policyId || news.adopt)) return existing;
+                 return yield* err;
+               }),
+             ),
+@@ -540,7 +545,7 @@
+       const name = yield* createPolicyName(id, olds?.name ?? output?.name);
+       const existing = yield* findPolicyByName(acct, name);
+       if (!existing || !existing.id) return undefined;
+-      return {
++      const attrs = {
+         policyId: existing.id,
+         name: existing.name ?? name,
+         decision: existing.decision ?? olds?.decision ?? "allow",
+@@ -548,6 +553,7 @@
+         createdAt: existing.createdAt ?? undefined,
+         updatedAt: existing.updatedAt ?? undefined,
+       };
++      return Unowned(attrs);
+     }),
+   });
+ 
+diff --git a/src/DNS/Record.ts b/src/DNS/Record.ts
+--- a/src/DNS/Record.ts
++++ b/src/DNS/Record.ts
+@@ -353,6 +353,9 @@
+           priority: news.priority,
+         });
+         if (existing) {
++          if (existing.id !== output?.recordId) {
++            return yield* Effect.fail(Object.assign(new Error(`DNS record (${news.name}, ${news.type}) is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++          }
+           foundByScan = true;
+           observed = existing;
+         }
+@@ -382,15 +385,12 @@
+               priority: news.priority,
+             }).pipe(
+               Effect.flatMap((existing) =>
+-                existing
++                output?.recordId && existing?.id === output.recordId
+                   ? Effect.succeed({ record: existing, raced: true } as const)
+                   : Effect.fail(
+                       new RecordUnexpectedResponse({
+                         message:
+-                          `Cloudflare reported an identical DNS record for ` +
+-                          `(${news.name}, ${news.type}), but none matches the declared ` +
+-                          `content. Cloudflare may store it in another form (e.g. ` +
+-                          `lowercased); declare \`content\` exactly as the existing record shows it.`,
++                          `DNS record (${news.name}, ${news.type}) was created concurrently by another resource`,
+                       }),
+                     ),
+               ),
+diff --git a/src/Tunnel/Tunnel.ts b/src/Tunnel/Tunnel.ts
+--- a/src/Tunnel/Tunnel.ts
++++ b/src/Tunnel/Tunnel.ts
+@@ -1,4 +1,5 @@
+ import * as zeroTrust from "@distilled.cloud/cloudflare/zero-trust";
++import { Unowned } from "alchemy/AdoptPolicy";
+ import { isResolved } from "alchemy/Diff";
+ import { createPhysicalName } from "alchemy/PhysicalName";
+ import * as Provider from "alchemy/Provider";
+@@ -288,7 +289,11 @@
+           .pipe(Effect.orElseSucceed(() => undefined));
+       }
+       if (!observed) {
+-        observed = yield* findTunnelByName(name);
++        const existing = yield* findTunnelByName(name);
++        if (existing?.id && existing.id !== output?.tunnelId && !news.adopt) {
++          return yield* Effect.fail(Object.assign(new Error(`Tunnel name ${name} is already owned by another resource`), { _tag: "ResourceOwnershipConflict" }));
++        }
++        observed = existing;
+       }
+ 
+       // Ensure — create if missing. Cloudflare rejects a duplicate
+@@ -432,7 +437,7 @@
+         accountId,
+         tunnelId: existing.id,
+       });
+-      return {
++      const attrs = {
+         tunnelId: existing.id,
+         tunnelName: existing.name ?? name,
+         accountTag: existing.accountTag ?? undefined,
+@@ -443,6 +448,7 @@
+           "cloudflare") as "cloudflare" | "local",
+         token: Redacted.make(token),
+       };
++      return Unowned(attrs);
+     }),
+   });
+ 

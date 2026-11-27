@@ -5,6 +5,7 @@ let
   pkgs = flake.inputs.nixpkgs.legacyPackages.aarch64-linux;
   inherit (pkgs) lib;
   bundle = flake.packages.aarch64-linux.tailnet-proxy;
+  ocmaxBundle = flake.packages.aarch64-linux.ocmax-tailnet-proxy;
   spark = flake.homeConfigurations.spark.config;
   personalConfig = spark.xdg.configFile."caddy/Caddyfile".text;
   tailnetctl = lib.findFirst (p: (p.name or "") == "tailnetctl") null spark.home.packages;
@@ -25,6 +26,8 @@ pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } 
 
   # The production config must load with no routes and with a tailnetctl route.
   ${bundle}/caddy adapt --config ${bundle}/Caddyfile --adapter caddyfile > empty.json
+  ${ocmaxBundle}/caddy adapt --config ${ocmaxBundle}/Caddyfile --adapter caddyfile > ocmax.json
+  test -x ${ocmaxBundle}/bin/tailnetctl
   printf '%s\n' '@demo_${zone} host demo.${zone}' 'handle @demo_${zone} {' \
     '	reverse_proxy 127.0.0.1:3001' '}' > routes/demo.caddy
   sed "s|${settings.routesDir}|$PWD/routes|" ${bundle}/Caddyfile > Caddyfile
@@ -34,7 +37,7 @@ pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } 
   import json
   from pathlib import Path
 
-  def server(name):
+  def server(name, ip, zones):
       config = json.loads(Path(name).read_text())
       assert config['admin']['listen'] == 'unix//run/mujo-tailnet-caddy/admin.sock'
       dns = config['apps']['tls']['automation']['policies'][0]['issuers'][0]['challenges']['dns']
@@ -42,21 +45,22 @@ pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } 
       servers = config['apps']['http']['servers']
       assert len(servers) == 1
       server = next(iter(servers.values()))
-      assert server['listen'] == ['${settings.tailscaleIPv4}:443']
+      assert server['listen'] == [f'{ip}:443']
       assert server['protocols'] == ['h1', 'h2']
       assert server['automatic_https']['disable_redirects'] is True
       [site] = server['routes']
-      assert site['match'] == [{'host': [${
-        lib.concatMapStringsSep ", " (z: "'*.${z}'") settings.zones
-      }]}]
+      assert site['match'] == [{'host': [f'*.{zone}' for zone in zones]}]
       return [r for r in site['handle'][0]['routes']]
 
-  [fallback] = server('empty.json')
+  spark = ('${settings.tailscaleIPv4}', ['mujo.no', 'mujo.dev'])
+  [fallback] = server('empty.json', *spark)
   assert fallback['handle'][0]['handler'] == 'subroute'
-  routes = server('routed.json')
+  routes = server('routed.json', *spark)
   assert len(routes) == 2
   assert routes[0]['match'] == [{'host': ['demo.${zone}']}]
   assert 'match' not in routes[-1], 'fallback must be ordered last'
+  [fallback] = server('ocmax.json', '100.96.63.62', ['psoland.dev'])
+  assert fallback['handle'][0]['handler'] == 'subroute'
   unit = Path('${bundle}/mujo-tailnet-caddy.service').read_text()
   for required in [
       'DynamicUser=true', 'AmbientCapabilities=CAP_NET_BIND_SERVICE',

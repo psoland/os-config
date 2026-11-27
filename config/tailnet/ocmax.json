@@ -1,0 +1,5 @@
+{
+  "zones": ["psoland.dev"],
+  "tailscaleIPv4": "100.96.63.62",
+  "routesDir": "/etc/mujo-tailnet/routes"
+}

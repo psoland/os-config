@@ -7,13 +7,15 @@
   gnugrep,
   cacert,
   caddy-cloudflare,
+  tailnetctl,
+  settingsFile,
 }:
 
 # System Caddy that serves https://<name>.<zone> for each configured zone, on the
 # Tailscale address only.
 # Routes live in mutable snippets under `routesDir`, managed by `tailnetctl`.
 let
-  settings = builtins.fromJSON (builtins.readFile ../config/tailnet/spark.json);
+  settings = builtins.fromJSON (builtins.readFile settingsFile);
   inherit (settings) zones tailscaleIPv4 routesDir;
   validZone =
     zone:
@@ -123,12 +125,14 @@ assert lib.assertMsg (
 ) "routesDir must be an absolute path.";
 stdenvNoCC.mkDerivation {
   name = "mujo-tailnet-proxy";
+  passthru = { inherit tailnetctl; };
   dontUnpack = true;
   installPhase = ''
-    mkdir -p "$out"
+    mkdir -p "$out/bin"
     ln -s ${config} "$out/Caddyfile"
     ln -s ${unit} "$out/mujo-tailnet-caddy.service"
     ln -s ${caddy-cloudflare}/bin/caddy "$out/caddy"
+    ln -s ${tailnetctl}/bin/tailnetctl "$out/bin/tailnetctl"
     printf '%s\n' '${tailscaleIPv4}' > "$out/tailscale-ip"
     printf '%s\n' '${routesDir}' > "$out/routes-dir"
   '';

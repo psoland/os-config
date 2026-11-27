@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs/removes the private *.mujo.no tailnet proxy as a system service.
+# Installs/removes a private tailnet proxy as a system service.
 # Explicit root use only; never run by Home Manager activation.
 set -euo pipefail
 

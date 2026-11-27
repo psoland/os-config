@@ -267,6 +267,11 @@
         let
           pkgs = nixpkgsFor.${system};
           markdown-pdf = pkgs.callPackage ./packages/markdown-pdf.nix { };
+          tailnetProxy = settingsFile: pkgs.callPackage ./packages/tailnet-proxy.nix {
+            inherit settingsFile;
+            caddy-cloudflare = self.packages.${system}.caddy-cloudflare;
+            tailnetctl = pkgs.callPackage ./packages/tailnetctl.nix { inherit settingsFile; };
+          };
         in
         {
           knowit-pdf = pkgs.callPackage ./packages/knowit-pdf.nix { };
@@ -278,9 +283,8 @@
           caddy-cloudflare = pkgs.callPackage ./packages/caddy-cloudflare.nix { };
         }
         // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-          tailnet-proxy = pkgs.callPackage ./packages/tailnet-proxy.nix {
-            caddy-cloudflare = self.packages.${system}.caddy-cloudflare;
-          };
+          tailnet-proxy = tailnetProxy ./config/tailnet/spark.json;
+          ocmax-tailnet-proxy = tailnetProxy ./config/tailnet/ocmax.json;
         }
       );
 

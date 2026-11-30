@@ -18,7 +18,12 @@
     "scrollbar": true,
     "thinking": "show"
   },
-  "plugins": ["./plugins/worktree-session-picker", "./plugins/tmux-agent", "./plugins/herdr-agent"],
+  "plugins": [
+    "./plugins/worktree-session-picker",
+    "./plugins/tmux-agent",
+    "./plugins/herdr-agent",
+    "./plugins/rex-status"
+  ],
   "animations": true,
   "tabs": {
     "mode": "off"

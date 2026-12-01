@@ -107,6 +107,7 @@ pkgs.runCommand "rex-config-check" { nativeBuildInputs = [ pkgs.lua ]; } ''
   assert(keys["shift+cmd+n"] == "session.new")
   assert(keys["cmd+n"] == "client.window.new")
   assert(keys["shift+cmd+r"] == "session.rename")
+  assert(keys["shift+cmd+t"] == "client.tab.rename")
   assert(keys["shift+cmd+o"] == "annotate_last")
   assert(keys["ctrl+cmd+p"] == "annotate_review_pick")
   assert(require("rex-typst").options.bin:match("^/nix/store/"))

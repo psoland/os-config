@@ -10,6 +10,7 @@ rex.bind("ctrl+space>t", "typst_toggle")
 rex.bind("shift+cmd+n", "session.new")
 rex.bind("cmd+n", "client.window.new")
 rex.bind("shift+cmd+r", "session.rename")
+rex.bind("shift+cmd+t", "client.tab.rename")
 
 -- Shift+Cmd focuses a pane; Option+Cmd splits in the arrow's direction.
 local pane_directions = { h = "left", j = "down", k = "up", l = "right" }

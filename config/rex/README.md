@@ -84,6 +84,7 @@ rex -S psoland@spark-rex keymap
 - **Cmd+Shift+N:** New session
 - **Cmd+N:** New macOS window
 - **Cmd+Shift+R:** Rename session
+- **Cmd+Shift+T:** Rename tab (replaces Rex's default Undo Close shortcut)
 - **Ctrl+Tab / Ctrl+Shift+Tab:** Next / previous tab within a session (Rex defaults)
 - **``Cmd+` ``:** Cycle through Rex's macOS windows (macOS default; key varies by keyboard layout)
 

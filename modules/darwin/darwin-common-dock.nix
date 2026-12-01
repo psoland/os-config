@@ -17,14 +17,19 @@ in
       "/System/Applications/Calendar.app"
       "/Applications/Slack.app"
       "/Applications/Spotify.app"
-      "/Applications/Ghostty.app"
+      "/Applications/Rex.app"
       "/Applications/Obsidian.app"
       "/Applications/Zen.app"
     ];
 
     persistent-others = [
       "/Applications"
-      "/Users/${primaryUser}/Downloads"
+      {
+        folder = {
+          path = "/Users/${primaryUser}/Downloads";
+          arrangement = "date-added";
+        };
+      }
     ];
   };
 }

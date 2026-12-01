@@ -14,6 +14,7 @@
     enable = true;
     brews = [ "mas" ];
     casks = [
+      "anomalyco/tap/hex"
       "raycast"
       "ghostty"
       "obsidian"

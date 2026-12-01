@@ -16,5 +16,8 @@
     ./services/tailnet
   ];
 
+  # Rex panes don't inherit SSH markers, so Pi must explicitly emit OSC 52.
+  home.sessionVariables.PI_CLIPBOARD_OSC52 = "1";
+
   home.stateVersion = "25.11";
 }

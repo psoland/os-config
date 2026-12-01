@@ -64,6 +64,12 @@ deliberately: this setup uses the normal `~/.config/rex/init.lua`.
 Edit the files in this repo afterward, not the read-only Home Manager symlinks.
 Repeat the backup/copy steps on Spark if it has an existing `init.lua`.
 
+## Shortcuts
+
+- **Cmd+Shift+N:** New session
+- **Cmd+N:** New window
+- **Cmd+Shift+R:** Rename session
+
 ## Plugins
 
 - **Rex Annotate:** uses the pinned `plannotator-tui` package. Its Lua module is

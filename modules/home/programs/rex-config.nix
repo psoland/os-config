@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -10,6 +11,12 @@ let
   annotate = pkgs.runCommand "rex-annotate-${plannotator.version}.lua" { } ''
     ${lib.getExe plannotator} rex install --print > "$out"
   '';
+  rexPackage = config.programs.rex.package;
+  rexCli =
+    if rexPackage != null then
+      lib.escapeShellArg (lib.getExe rexPackage)
+    else
+      ''"$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"'';
 in
 {
   imports = [ inputs.rex.homeModules.default ];
@@ -33,5 +40,19 @@ in
       }
     '';
   };
+
+  home.activation.reloadRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    (
+      # apply may be running inside a Rex session on another server.
+      unset REX_SERVER REX_BLOCK REX_SESSION
+      rex_cli=${rexCli}
+      if [[ -x "$rex_cli" ]] &&
+         "$rex_cli" --autostart=false --timeout=2s server status >/dev/null 2>&1; then
+        if ! run "$rex_cli" --autostart=false config reload; then
+          warnEcho "Rex config reload failed; continuing activation."
+        fi
+      fi
+    )
+  '';
   # No forced links or adoption hooks: existing files must be migrated manually.
 }

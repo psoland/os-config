@@ -26,6 +26,7 @@ let
   configured =
     home:
     home.programs.rex.enable
+    && home.home.activation.reloadRex.after == [ "linkGeneration" ]
     && lib.all (name: builtins.hasAttr name home.xdg.configFile) files
     && lib.all (name: !home.xdg.configFile.${name}.force) files
     && builtins.length (lib.filter (p: (p.pname or "") == "rex-typst") home.home.packages) == 1;
@@ -111,5 +112,35 @@ pkgs.runCommand "rex-config-check" { nativeBuildInputs = [ pkgs.lua ]; } ''
   assert(require("rex-typst").options.bin:match("^/nix/store/"))
   assert(require("plannotator.annotate").bin:match("^/nix/store/"))
   LUA
+
+  source ${flake.inputs.home-manager}/lib/bash/home-manager.sh
+  reload_rex() {
+    ${workMac.home.activation.reloadRex.data}
+  }
+  reload_rex # Rex is not installed.
+
+  app_cli="$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+  mkdir -p "$(dirname "$app_cli")"
+  export REX_CALLS="$TMPDIR/rex-calls"
+  export REX_SERVER=remote REX_SESSION=remote REX_BLOCK=remote
+  cat > "$app_cli" <<'SH'
+  #!${pkgs.runtimeShell}
+  [[ -z "''${REX_SERVER:-}''${REX_SESSION:-}''${REX_BLOCK:-}" ]] || exit 99
+  printf '%s\n' "$*" >> "$REX_CALLS"
+  case "$*" in
+    "--autostart=false --timeout=2s server status") exit "$REX_STATUS" ;;
+    "--autostart=false config reload") exit "$REX_RELOAD_STATUS" ;;
+    *) exit 99 ;;
+  esac
+  SH
+  chmod +x "$app_cli"
+
+  REX_STATUS=1 REX_RELOAD_STATUS=0 reload_rex
+  test "$(cat "$REX_CALLS")" = "--autostart=false --timeout=2s server status"
+
+  REX_STATUS=0 REX_RELOAD_STATUS=1 reload_rex > "$TMPDIR/rex-warning"
+  test "$(tail -n 1 "$REX_CALLS")" = "--autostart=false config reload"
+  grep -Fq "Rex config reload failed; continuing activation." "$TMPDIR/rex-warning"
+
   touch "$out"
 ''

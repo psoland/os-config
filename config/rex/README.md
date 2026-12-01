@@ -64,11 +64,28 @@ deliberately: this setup uses the normal `~/.config/rex/init.lua`.
 Edit the files in this repo afterward, not the read-only Home Manager symlinks.
 Repeat the backup/copy steps on Spark if it has an existing `init.lua`.
 
+## After applying updates
+
+`apply` reloads Rex's config after installing the new files on the machine
+being updated. It skips Rex if the server isn't running, and a reload failure
+doesn't stop activation. Reloading keeps existing sessions running.
+
+Use `rex keymap` to check the loaded bindings or `rex config reload` to reload
+manually. To check or reload Spark from your Mac, use the host label shown by
+`rex hosts`:
+
+```sh
+rex -S psoland@spark-rex config reload
+rex -S psoland@spark-rex keymap
+```
+
 ## Shortcuts
 
 - **Cmd+Shift+N:** New session
-- **Cmd+N:** New window
+- **Cmd+N:** New macOS window
 - **Cmd+Shift+R:** Rename session
+- **Ctrl+Tab / Ctrl+Shift+Tab:** Next / previous tab within a session (Rex defaults)
+- **``Cmd+` ``:** Cycle through Rex's macOS windows (macOS default; key varies by keyboard layout)
 
 ## Plugins
 

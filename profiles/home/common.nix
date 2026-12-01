@@ -79,9 +79,10 @@ in
       varlock
       nodejs
     ]
-    # Linux-only: use Apple clang from Xcode CLT on macOS.
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
+      # macOS uses Apple clang from Xcode CLT.
       gcc
+      xclip # Pi uses this to access the X11 clipboard.
     ]
     ++ [
 

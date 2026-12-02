@@ -57,10 +57,17 @@ class InstallerTests(Sandbox):
         self.store = self.path / "store"
         self.store.mkdir()
         self.routes = self.path / "routes"
+        self.sudoers_dir = self.path / "sudoers.d"
+        self.policy = self.sudoers_dir / "mujo-tailnetctl"
         self.bundle = self.store / "test-mujo-tailnet-proxy"
-        self.bundle.mkdir()
-        for name in ["Caddyfile", "caddy"]:
+        (self.bundle / "bin").mkdir(parents=True)
+        for name in ["Caddyfile", "caddy", "bin/tailnetctl-admin"]:
             (self.bundle / name).write_text("test fixture\n")
+        (self.bundle / "route-user").write_text("psoland\n")
+        (self.bundle / "sudoers").write_text(
+            "# Managed by dotfiles/packages/tailnet-proxy.nix\n"
+            "psoland ALL=(root) NOPASSWD: NOSETENV: /nix/var/nix/gcroots/mujo-tailnet-proxy/bin/tailnetctl-admin\n"
+        )
         (self.bundle / "mujo-tailnet-caddy.service").write_text(
             "# Managed by dotfiles/packages/tailnet-proxy.nix\ntest fixture\n"
         )
@@ -68,7 +75,10 @@ class InstallerTests(Sandbox):
         (self.bundle / "routes-dir").write_text(f"{self.routes}\n")
         self.stub("uname", "echo Linux")
         self.stub("id", 'echo "${TEST_UID:-0}"')
-        self.stub("stat", 'echo "${TEST_STAT:-0:600}"')
+        self.stub("stat", '''
+if [ -d "${@: -1}" ]; then echo "${TEST_DIR_STAT:-0:755}"; else echo "${TEST_STAT:-0:600}"; fi
+''')
+        self.stub("visudo", 'echo "visudo $*" >> "$COMMAND_LOG"; exit "${TEST_VISUDO_FAILURE:-0}"')
         self.stub("tailscale", '''
 if [ "$1" = ip ]; then echo "${TEST_IP:-100.127.53.67}"; exit; fi
 echo "${TEST_SERVE:-{\\}}"
@@ -88,6 +98,7 @@ if [ "$1" = disable ]; then rm -f "$ACTIVE_MARKER"; fi
         self.script = self.path / "installer.sh"
         self.script.write_text(source
             .replace("/etc/mujo-tailnet", str(self.config))
+            .replace("/etc/sudoers.d", str(self.sudoers_dir))
             .replace("/etc/systemd/system", str(self.units))
             .replace("/nix/var/nix/gcroots", str(self.roots))
             .replace("/nix/store", str(self.store)))
@@ -100,6 +111,7 @@ if [ "$1" = disable ]; then rm -f "$ACTIVE_MARKER"; fi
     def assert_not_installed(self):
         self.assertFalse((self.units / "mujo-tailnet-caddy.service").exists())
         self.assertFalse((self.roots / "mujo-tailnet-proxy").exists())
+        self.assertFalse(self.policy.exists())
 
     def test_install_reinstall_and_remove(self):
         for _ in range(2):
@@ -107,7 +119,11 @@ if [ "$1" = disable ]; then rm -f "$ACTIVE_MARKER"; fi
             self.assertEqual((self.roots / "mujo-tailnet-proxy").resolve(), self.bundle)
             self.assertEqual((self.units / "mujo-tailnet-caddy.service").stat().st_mode & 0o777, 0o644)
             self.assertTrue(self.routes.is_dir())
+            self.assertTrue((self.routes / "sites").is_dir())
+            self.assertEqual(self.policy.read_text(), (self.bundle / "sudoers").read_text())
+            self.assertEqual(self.policy.stat().st_mode & 0o777, 0o440)
         commands = self.log.read_text()
+        self.assertLess(commands.index("visudo"), commands.index("systemctl daemon-reload"))
         self.assertLess(commands.index("verify"), commands.index("systemctl daemon-reload"))
         self.assertIn("systemctl restart mujo-tailnet-caddy.service", commands)
         (self.routes / "keep.caddy").write_text("route")
@@ -140,6 +156,19 @@ if [ "$1" = disable ]; then rm -f "$ACTIVE_MARKER"; fi
             self.env["TEST_STAT"] = stat
             self.run_script("install", str(self.bundle), success=False)
             self.assert_not_installed()
+
+    def test_rejects_invalid_sudoers_before_changing_service(self):
+        self.env["TEST_VISUDO_FAILURE"] = "1"
+        self.run_script("install", str(self.bundle), success=False)
+        self.assert_not_installed()
+        self.assertNotIn("daemon-reload", self.log.read_text())
+
+    def test_refuses_unrelated_sudoers_policy(self):
+        self.sudoers_dir.mkdir()
+        self.policy.write_text("foreign policy\n")
+        self.run_script("install", str(self.bundle), success=False)
+        self.run_script("remove", success=False)
+        self.assertEqual(self.policy.read_text(), "foreign policy\n")
 
     def test_wrong_host(self):
         self.env["TEST_IP"] = "100.100.1.1"
@@ -191,11 +220,24 @@ class TailnetctlTests(Sandbox):
     def setUp(self):
         super().setUp()
         self.routes = self.path / "routes"
-        self.routes.mkdir()
+        self.sites = self.routes / "sites"
+        self.sites.mkdir(parents=True)
         self.script = ROOT / "hosts/spark/services/tailnet/tailnetctl.sh"
-        self.env.update(TAILNET_ZONES="mujo.no example.com", TAILNET_ROUTES_DIR=str(self.routes))
-        # sudo runs the command unprivileged so writes land in the sandbox.
-        self.stub("sudo", 'echo "sudo $*" >> "$COMMAND_LOG"\nexec "$@"')
+        self.admin = ROOT / "hosts/spark/services/tailnet/tailnetctl-admin.sh"
+        self.env.update(
+            TAILNET_ZONES="mujo.no example.com", TAILNET_ROUTES_DIR=str(self.routes),
+            TAILNET_ADMIN_HELPER=str(self.bin / "tailnetctl-admin"), TEST_ADMIN=str(self.admin),
+        )
+        self.stub("id", 'echo "${TEST_UID:-0}"')
+        self.stub("stat", 'echo "${TEST_ROUTE_STAT:-0:755}"')
+        self.stub("tailnetctl-admin", 'exec bash "$TEST_ADMIN" "$@"')
+        # Assert the client invokes only the permitted helper and never prompts.
+        self.stub("sudo", '''
+echo "sudo $*" >> "$COMMAND_LOG"
+[ "$1" = -n ] && [ "$2" = -- ] && [ "$3" = "$TAILNET_ADMIN_HELPER" ] || exit 91
+shift 2
+exec "$@"
+''')
         self.stub("ss", '[ "${TEST_LISTENING:-0}" = 0 ] || echo LISTEN')
         self.stub("systemctl", '''
 echo "systemctl $*" >> "$COMMAND_LOG"
@@ -211,7 +253,8 @@ if [ "$1" = reload ]; then exit "${TEST_RELOAD_FAILURE:-0}"; fi
         route = (self.routes / "agents.mujo.no.caddy").read_text()
         self.assertIn("@agents_mujo_no host agents.mujo.no", route)
         self.assertIn("reverse_proxy 127.0.0.1:3000", route)
-        self.assertIn("sudo systemctl reload mujo-tailnet-caddy.service", self.log.read_text())
+        self.assertIn(f"sudo -n -- {self.bin}/tailnetctl-admin add agents 3000", self.log.read_text())
+        self.assertIn("systemctl reload mujo-tailnet-caddy.service", self.log.read_text())
 
         self.env["TEST_LISTENING"] = "1"
         self.run_script("add", "benchmark", "3001")
@@ -246,17 +289,66 @@ if [ "$1" = reload ]; then exit "${TEST_RELOAD_FAILURE:-0}"; fi
         self.assertFalse((self.routes / "agents.example.com.caddy").exists())
         self.assertTrue((self.routes / "agents.mujo.no.caddy").exists())
 
+    def test_nested_site_add_list_update_and_remove(self):
+        host = "v2.nagori.previews.mujo.no"
+        site = self.sites / host
+        self.run_script("add", "agents", "3000")
+        self.run_script("add", host, "3001")
+        self.assertIn(f"\n{host} {{\n", site.read_text())
+        self.assertIn(f"https://{host}", self.run_script("ls").stdout)
+        self.run_script("add", host, "4000")
+        previous = site.read_text()
+        self.assertIn("127.0.0.1:4000", previous)
+        self.env["TEST_RELOAD_FAILURE"] = "1"
+        self.run_script("rm", host, success=False)
+        self.assertEqual(site.read_text(), previous)
+        self.env["TEST_RELOAD_FAILURE"] = "0"
+        self.run_script("rm", host)
+        self.assertFalse(site.exists())
+        self.assertTrue((self.routes / "agents.mujo.no.caddy").exists())
+
     def test_rejects_bad_input_without_changes(self):
         for args in [
             ("add", "Agents", "3000"), ("add", "a.b", "3000"), ("add", "-x", "3000"),
-            ("add", "x.other.org", "3000"), ("add", "a.b.mujo.no", "3000"),
+            ("add", "x.other.org", "3000"), ("add", "x.notmujo.no", "3000"),
+            ("add", "a..mujo.no", "3000"), ("add", "*.preview.mujo.no", "3000"),
+            ("add", "a.-preview.mujo.no", "3000"), ("add", "a/b.preview.mujo.no", "3000"),
+            ("add", ".".join(["x" * 63] * 4 + ["mujo.no"]), "3000"),
             ("add", "mujo.no", "3000"), ("add", ".mujo.no", "3000"),
             ("add", "x" * 64, "3000"), ("add", "ok", "0"), ("add", "ok", "65536"),
             ("add", "ok", "80; respond"), ("add", "ok"), ("rm", "missing"), ("bogus",),
         ]:
             self.run_script(*args, success=False)
-        self.assertEqual(list(self.routes.iterdir()), [])
+        self.assertEqual(list(self.routes.iterdir()), [self.sites])
+        self.assertEqual(list(self.sites.iterdir()), [])
+        self.assertNotIn("systemctl reload", self.log.read_text())
+
+    def test_sudo_is_not_used_for_listing(self):
+        self.run_script("ls")
         self.assertNotIn("sudo", self.log.read_text())
+
+    def test_helper_refuses_non_root_or_untrusted_route_directory(self):
+        self.env["TEST_UID"] = "1000"
+        self.run_script("add", "agents", "3000", success=False)
+        self.env["TEST_UID"] = "0"
+        self.env["TEST_ROUTE_STAT"] = "1000:755"
+        self.run_script("add", "agents", "3000", success=False)
+        self.assertEqual(list(self.routes.iterdir()), [self.sites])
+
+    def test_refuses_overwriting_unmanaged_routes_and_symlinks(self):
+        route = self.routes / "agents.mujo.no.caddy"
+        content = "# manually managed\n"
+        route.write_text(content)
+        self.run_script("add", "agents", "3000", success=False)
+        self.run_script("rm", "agents", success=False)
+        self.assertEqual(route.read_text(), content)
+        route.unlink()
+        outside = self.path / "outside"
+        outside.write_text(content)
+        route.symlink_to(outside)
+        self.run_script("add", "agents", "3000", success=False)
+        self.assertTrue(route.is_symlink())
+        self.assertEqual(outside.read_text(), content)
 
     def test_invalid_existing_route_blocks_changes(self):
         (self.routes / "broken.caddy").write_text("not_a_directive 1\n")
@@ -279,6 +371,7 @@ if [ "$1" = reload ]; then exit "${TEST_RELOAD_FAILURE:-0}"; fi
         self.assertTrue((self.routes / "agents.mujo.no.caddy").exists())
 
     def test_requires_installed_routes_dir(self):
+        self.sites.rmdir()
         self.routes.rmdir()
         result = self.run_script("ls", success=False)
         self.assertIn("install the proxy first", result.stderr)

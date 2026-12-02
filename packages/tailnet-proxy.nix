@@ -11,12 +11,12 @@
   settingsFile,
 }:
 
-# System Caddy that serves https://<name>.<zone> for each configured zone, on the
+# System Caddy that serves HTTPS routes beneath each configured zone, on the
 # Tailscale address only.
 # Routes live in mutable snippets under `routesDir`, managed by `tailnetctl`.
 let
   settings = builtins.fromJSON (builtins.readFile settingsFile);
-  inherit (settings) zones tailscaleIPv4 routesDir;
+  inherit (settings) zones tailscaleIPv4 routesDir routeUser;
   validZone =
     zone:
     builtins.match "[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+" zone != null;
@@ -46,6 +46,13 @@ let
     		respond "No tailnet service is configured for {host}" 404
     	}
     }
+
+    import ${routesDir}/sites/*
+  '';
+
+  sudoers = writeText "mujo-tailnetctl-sudoers" ''
+    # Managed by dotfiles/packages/tailnet-proxy.nix
+    ${routeUser} ALL=(root) NOPASSWD: NOSETENV: ${tailnetctl.adminPath}
   '';
 
   runner = writeShellScript "mujo-tailnet-caddy" ''
@@ -123,6 +130,9 @@ assert lib.assertMsg (
 assert lib.assertMsg (
   builtins.match "/[A-Za-z0-9/_.-]+" routesDir != null
 ) "routesDir must be an absolute path.";
+assert lib.assertMsg (
+  builtins.match "[a-z_][a-z0-9_-]*" routeUser != null && routeUser != "root"
+) "routeUser must be a non-root local username.";
 stdenvNoCC.mkDerivation {
   name = "mujo-tailnet-proxy";
   passthru = { inherit tailnetctl; };
@@ -133,6 +143,9 @@ stdenvNoCC.mkDerivation {
     ln -s ${unit} "$out/mujo-tailnet-caddy.service"
     ln -s ${caddy-cloudflare}/bin/caddy "$out/caddy"
     ln -s ${tailnetctl}/bin/tailnetctl "$out/bin/tailnetctl"
+    ln -s ${tailnetctl.admin}/bin/tailnetctl-admin "$out/bin/tailnetctl-admin"
+    ln -s ${sudoers} "$out/sudoers"
+    printf '%s\n' '${routeUser}' > "$out/route-user"
     printf '%s\n' '${tailscaleIPv4}' > "$out/tailscale-ip"
     printf '%s\n' '${routesDir}' > "$out/routes-dir"
   '';

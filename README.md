@@ -655,23 +655,31 @@ On the personal Spark, any local app can get a trusted HTTPS URL like
 ```bash
 tailnetctl add agents 3000              # https://agents.mujo.no -> 127.0.0.1:3000
 tailnetctl add bench.mujo.dev 3001      # another configured domain
+tailnetctl add v2.nagori.previews.mujo.no 18491  # nested hostname
 tailnetctl ls                           # URL, port, and whether it's listening
 tailnetctl rm bench.mujo.dev
 tailnetctl status                       # proxy's systemd status
 ```
 
 A bare name uses the first domain in `zones` in `config/tailnet/spark.json`
-(`mujo.no`). A full hostname must be one level under a listed domain. Adding or
-removing a service needs no rebuild or DNS change.
+(`mujo.no`). A full hostname can be any depth below a listed domain. Adding or
+removing a route needs no rebuild. A new nested hostname may take a moment to
+work over HTTPS while Caddy obtains its certificate.
 
 How it works: for each domain, a wildcard DNS record points `*.<domain>` at the
 Spark's Tailscale address, so every device on the tailnet resolves the names
 without hosts files, and nothing outside the tailnet can connect. A system Caddy
-(`mujo-tailnet-caddy.service`) listens only on `100.127.53.67:443` and holds one
-Let's Encrypt wildcard certificate per domain, obtained and renewed through a
-Cloudflare DNS challenge. `tailnetctl` writes one snippet per service to
-`/etc/mujo-tailnet/routes/`, validates it, and reloads Caddy. It asks for `sudo`
-because the routes are root-owned.
+(`mujo-tailnet-caddy.service`) listens only on `100.127.53.67:443`. Caddy uses a
+wildcard certificate for first-level names and gets an individual certificate
+for each registered nested hostname. Both use the Cloudflare DNS challenge
+with the same token. Public certificate transparency logs can show the nested
+hostnames; the applications are still reachable only on the tailnet.
+`tailnetctl` uses a root-installed helper to validate and write one snippet per
+service under `/etc/mujo-tailnet/routes/` and reload Caddy. The installer grants
+`routeUser` in the host's tailnet JSON passwordless access to that helper only.
+The helper accepts only `add` and `rm` for hostnames in the configured zones;
+it generates the Caddy configuration itself and only proxies to loopback ports.
+No password is needed for day-to-day route changes.
 
 Bind apps to `127.0.0.1`. Development servers that check the `Host` header (Vite,
 for example) must allow `<name>.mujo.no`. Anyone who can reach the Spark on your
@@ -716,6 +724,10 @@ whole tailnet.
    `mujo-tailnet-caddy.service`. If UFW is enabled, allow the port on the tailnet
    interface only: `sudo ufw allow in on tailscale0 to any port 443 proto tcp`.
 
+To upgrade an existing installation for passwordless or nested route management,
+rerun step 4 once. Use `./result-tailnet-proxy/bin/tailnetctl` immediately, or run `apply`
+to update the `tailnetctl` on your PATH.
+
 Check it from another tailnet device with `curl https://test.mujo.no/`. It should
 return the 404 "No tailnet service is configured" page over valid HTTPS. Don't
 use `curl -k`, because certificate trust is part of the check.
@@ -731,8 +743,10 @@ Any domain in the same Cloudflare account works the same way:
    (for `tailnetctl`) and rebuild and reinstall the proxy (step 4). Caddy then
    gets a separate wildcard certificate for that domain.
 
-Wildcards cover one level only: `agents.mujo.dev` works; the bare `mujo.dev`
-and `a.b.mujo.dev` do not.
+Cloudflare's DNS wildcard also resolves deeper names, so no `*.*` record is
+needed. An explicit record or delegation on a branch can take precedence. If
+that happens, use a different branch or add a more specific DNS-only record that
+points to Spark. The bare zone apex (for example, `mujo.dev`) is not a route.
 
 ### Rotating the token
 
@@ -758,11 +772,14 @@ read only at startup.
 - **Certificate errors:** look for `obtaining certificate` and `error` lines in
   `sudo journalctl -u mujo-tailnet-caddy -n 100`. A Cloudflare permission error
   means the token lacks DNS Write or Zone Read for that domain.
+- **`tailnetctl add` says the helper is missing or sudo requires a password:**
+  reinstall the system proxy as in step 4 and use the configured `routeUser`.
 - **`tailnetctl add` says "reload failed":** it restores the previous route.
   Check the journal as above.
 
-To uninstall, run `sudo bash hosts/spark/tailnet-proxy.sh remove`. This keeps the
-token, routes, and certificates. Delete the wildcard DNS record separately.
+To uninstall, run `sudo bash hosts/spark/tailnet-proxy.sh remove`. This revokes the
+passwordless permission and keeps the token, routes, and certificates. Delete the
+wildcard DNS record separately.
 
 Tests (no credentials, DNS changes, or installation):
 

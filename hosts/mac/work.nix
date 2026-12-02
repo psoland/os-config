@@ -20,9 +20,22 @@
 
   imports = [
     ../../profiles/home/common.nix
+    ../../modules/home/programs/browse.nix
     ../../modules/home/programs/ghostty.nix
     ../../modules/home/programs/rangr.nix
     ../../modules/home/programs/rex-config.nix
+  ];
+
+  programs.browse.mcpCommand = [
+    "ssh"
+    "-o"
+    "BatchMode=yes"
+    "-o"
+    "HostKeyAlias=spark"
+    "-T"
+    "psoland@spark.mau-dinosaur.ts.net"
+    "/home/psoland/.local/bin/browse"
+    "mcp"
   ];
 
   programs.rex.config = ../../config/rex/work-mac.lua;

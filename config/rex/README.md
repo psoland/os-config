@@ -9,7 +9,7 @@ through Nix and runs the systemd user service. Other hosts are unchanged.
 
 | File in this directory | Used as |
 | --- | --- |
-| `shared.lua` | Shared plugin setup and keybindings |
+| `shared.lua` | Shared plugin setup, actions, and keybindings |
 | `spark.lua` | Personal Spark's `~/.config/rex/init.lua` |
 | `personal-mac.lua` | Personal Mac's `~/.config/rex/init.lua` |
 | `work-mac.lua` | Work Mac's `~/.config/rex/init.lua` |
@@ -78,6 +78,14 @@ manually. To check or reload Spark from your Mac, use the host label shown by
 rex -S psoland@spark-rex config reload
 rex -S psoland@spark-rex keymap
 ```
+
+## Theme
+
+Rex saves its theme on each client. On each Mac, run **Use Ghostty Theme** from
+the Rex command palette once after applying the dotfiles. It sets Rex to dark
+appearance and imports Catppuccin Mocha from `/Applications/Ghostty.app`.
+On iOS, import the same Ghostty theme file under **Settings → Themes** and
+select it as the dark theme.
 
 ## Shortcuts
 

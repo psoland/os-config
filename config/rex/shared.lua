@@ -1,4 +1,4 @@
--- Shared plugins and keybindings. Each machine's init.lua loads this before its overrides.
+-- Shared plugins, actions, and keybindings, loaded before machine overrides.
 local paths = require("dotfiles-paths")
 
 require("plannotator.annotate").setup {}
@@ -6,6 +6,19 @@ require("rex-typst").setup {
   bin = paths.typst,
 }
 rex.bind("ctrl+space>t", "typst_toggle")
+
+rex.action {
+  name = "use_ghostty_theme",
+  title = "Use Ghostty Theme",
+  description = "Import Catppuccin Mocha from Ghostty on this Mac.",
+  category = "View",
+  run = function()
+    rex.client.queue("client.setting.interface.appearance.scheme", { value = "dark" })
+    rex.client.queue("client.theme.import", {
+      path = "/Applications/Ghostty.app/Contents/Resources/ghostty/themes/Catppuccin Mocha",
+    })
+  end,
+}
 
 rex.bind("shift+cmd+n", "session.new")
 rex.bind("cmd+n", "client.window.new")

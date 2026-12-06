@@ -25,6 +25,7 @@ Commands:
 
 Edit model config locally, then run `vllmctl update`:
   ~/.config/vllm/models.json
+Managed models from ~/.config/vllm/defaults.json are included automatically.
 
 Resolved model state is generated at:
   ~/.local/state/vllm/registry.json
@@ -67,10 +68,23 @@ cmd_update() {
   if ! jq -e '
     type == "object"
     and (.basePort | type == "number" and floor == . and . >= 1 and . <= 65535)
+    and ((.managedModels // []) | type == "array")
   ' "$DEFAULTS_CONFIG" >/dev/null 2>&1; then
-    echo "Invalid vLLM defaults or basePort: $DEFAULTS_CONFIG" >&2
+    echo "Invalid vLLM defaults, basePort, or managedModels: $DEFAULTS_CONFIG" >&2
     exit 1
   fi
+
+  mkdir -p "$STATE_DIR" "$ROUTES_DIR"
+  exec 9>"$LOCK_FILE"
+  flock 9
+
+  local work previous merged
+  work="$(mktemp -d "$STATE_DIR/.update.XXXXXX")"
+  trap "rm -rf '$work'" EXIT
+  merged="$work/merged.json"
+  jq --slurpfile defaults "$DEFAULTS_CONFIG" \
+    '{models: (.models + ($defaults[0].managedModels // []))}' "$SOURCE_REGISTRY" > "$merged"
+
   if ! jq -e '
     all(.models[];
       (.name | type == "string" and test("^[A-Za-z0-9][A-Za-z0-9_.-]*$"))
@@ -83,27 +97,20 @@ cmd_update() {
       and ((.gpuMemoryUtilization // 0.5) | type == "number" and . > 0 and . <= 1)
       and ((.maxModelLen // null) == null or (.maxModelLen | type == "number" and floor == . and . > 0))
     )
-  ' "$SOURCE_REGISTRY" >/dev/null 2>&1; then
-    echo "Invalid model entry in $SOURCE_REGISTRY" >&2
+  ' "$merged" >/dev/null 2>&1; then
+    echo "Invalid model entry in $SOURCE_REGISTRY or $DEFAULTS_CONFIG" >&2
     echo "Check names, model IDs, routes, ports, GPU utilization, context lengths, environment, and extraArgs." >&2
     exit 1
   fi
-  if ! jq -e '[.models[].name] | length == (unique | length)' "$SOURCE_REGISTRY" >/dev/null; then
-    echo "Model names must be unique in $SOURCE_REGISTRY" >&2
+  if ! jq -e '[.models[].name] | length == (unique | length)' "$merged" >/dev/null; then
+    echo "Model names must be unique across $SOURCE_REGISTRY and $DEFAULTS_CONFIG" >&2
     exit 1
   fi
-  if ! jq -e '[.models[].port? | select(. != null)] | length == (unique | length)' "$SOURCE_REGISTRY" >/dev/null; then
-    echo "Explicit model ports must be unique in $SOURCE_REGISTRY" >&2
+  if ! jq -e '[.models[].port? | select(. != null)] | length == (unique | length)' "$merged" >/dev/null; then
+    echo "Explicit model ports must be unique across $SOURCE_REGISTRY and $DEFAULTS_CONFIG" >&2
     exit 1
   fi
 
-  mkdir -p "$STATE_DIR" "$ROUTES_DIR"
-  exec 9>"$LOCK_FILE"
-  flock 9
-
-  local work previous
-  work="$(mktemp -d "$STATE_DIR/.update.XXXXXX")"
-  trap "rm -rf '$work'" EXIT
   previous="$work/previous.json"
   if [ -r "$REGISTRY" ] && jq empty "$REGISTRY" >/dev/null 2>&1; then
     cp "$REGISTRY" "$previous"
@@ -118,7 +125,7 @@ cmd_update() {
   validation_config="$work/Caddyfile"
 
   jq -n \
-    --slurpfile source "$SOURCE_REGISTRY" \
+    --slurpfile source "$merged" \
     --slurpfile defaults "$DEFAULTS_CONFIG" \
     --slurpfile previous "$previous" '
       def first_free($used; $start):
@@ -126,7 +133,7 @@ cmd_update() {
 
       ($source[0].models // []) as $models
       | ($defaults[0].basePort // 8015) as $basePort
-      | ($defaults[0] | del(.basePort)) as $modelDefaults
+      | ($defaults[0] | del(.basePort, .managedModels)) as $modelDefaults
       | [$models[].port? | select(. != null)] as $explicitPorts
       | [
           $models[]

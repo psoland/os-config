@@ -30,6 +30,7 @@
       "herdr-app"
       "raspberry-pi-imager"
       "tailscale-app"
+      "linear"
       #"visual-studio-code"
     ];
     masApps = {

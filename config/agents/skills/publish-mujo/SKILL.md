@@ -1,6 +1,7 @@
 ---
 name: publish-mujo
 description: Publish a local loopback application or selected file/directory through a temporary Cloudflare Quick Tunnel, or a persistent mujo.no Tunnel with public or email-restricted Zero Trust access. Use when asked to publish, expose, share, deploy, stop, resume, or remove local applications or files.
+disable-model-invocation: true
 ---
 
 # Publish an application under mujo.no

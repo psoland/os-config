@@ -11,6 +11,7 @@ let
   python = pkgs.python3.withPackages (ps: [ ps.json5 ]);
 
   staticServers = (builtins.fromJSON (builtins.readFile ../../../config/agents/mcp.json)).mcpServers or { };
+  piServers = (builtins.fromJSON (builtins.readFile ../../../config/agents/pi-mcp.json)).mcpServers;
 
   normalizeServer =
     name: server:
@@ -59,6 +60,10 @@ let
 
   standardMcpFile = jsonFormat.generate "agent-mcp.json" {
     mcpServers = mergedServers;
+  };
+
+  piMcpFile = jsonFormat.generate "pi-mcp.json" {
+    mcpServers = mergedServers // piServers;
   };
 
   opencodeMcpFile = jsonFormat.generate "opencode-mcp-servers.json" (
@@ -123,7 +128,7 @@ in
   };
 
   config = {
-    home.file.".pi/agent/mcp.json".source = standardMcpFile;
+    home.file.".pi/agent/mcp.json".source = piMcpFile;
     home.file.".gemini/config/mcp_config.json" = {
       source = standardMcpFile;
       # Replace Antigravity's initial empty mcp_config.json on first activation.

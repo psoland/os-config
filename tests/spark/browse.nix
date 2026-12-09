@@ -56,13 +56,6 @@ pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ python ]; } ''
           },
       }
   }
-  for label, path in [
-      ("spark pi", "${spark.home.file.".pi/agent/mcp.json".source}"),
-      ("spark antigravity", "${spark.home.file.".gemini/config/mcp_config.json".source}"),
-  ]:
-      with open(path) as source:
-          assert json.load(source) == expected_spark_std, f"{label} MCP config mismatch"
-
   expected_non_browse_oc = dict(base_cfg)
   expected_non_browse_oc["mcp"] = {
       "servers": {
@@ -82,12 +75,31 @@ pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ python ]; } ''
           },
       }
   }
-  for label, path in [
-      ("work-spark pi", "${workSpark.home.file.".pi/agent/mcp.json".source}"),
-      ("work-spark antigravity", "${workSpark.home.file.".gemini/config/mcp_config.json".source}"),
+  expected_tinyfish = {
+      "url": "https://agent.tinyfish.ai/mcp",
+      "headers": {"X-TinyFish-Access-Mode": "keyless"},
+      "exposure": "direct",
+  }
+  for label, pi_path, antigravity_path, expected in [
+      (
+          "spark",
+          "${spark.home.file.".pi/agent/mcp.json".source}",
+          "${spark.home.file.".gemini/config/mcp_config.json".source}",
+          expected_spark_std,
+      ),
+      (
+          "work-spark",
+          "${workSpark.home.file.".pi/agent/mcp.json".source}",
+          "${workSpark.home.file.".gemini/config/mcp_config.json".source}",
+          expected_non_browse_std,
+      ),
   ]:
-      with open(path) as source:
-          assert json.load(source) == expected_non_browse_std, f"{label} MCP config mismatch"
+      with open(antigravity_path) as source:
+          assert json.load(source) == expected, f"{label} Antigravity MCP config mismatch"
+      with open(pi_path) as source:
+          assert json.load(source) == {
+              "mcpServers": {**expected["mcpServers"], "tinyfish": expected_tinyfish},
+          }, f"{label} Pi MCP config mismatch"
 
   assert subprocess.check_output(
       ["${browse}/bin/browse", "--version"], text=True

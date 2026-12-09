@@ -65,6 +65,7 @@ in
       codex
       claude-code
       pi-coding-agent
+      antigravity-cli
       #      deepseek-harness
       open-computer-use
       knowit-pdf

@@ -33,6 +33,8 @@ in
     ../../modules/home/programs/starship.nix
     ../../modules/home/programs/nvim.nix
     ../../modules/home/programs/opencode2.nix
+    ../../modules/home/programs/agent-mcp.nix
+    ../../modules/home/programs/antigravity.nix
     ../../modules/home/programs/herdr.nix
     ../../modules/home/programs/herdr-core.nix
     ../../modules/home/services/taildrop.nix
@@ -65,7 +67,6 @@ in
       codex
       claude-code
       pi-coding-agent
-      antigravity-cli
       #      deepseek-harness
       open-computer-use
       knowit-pdf
@@ -200,7 +201,6 @@ in
   };
   xdg.configFile."lazygit/config.yml".source = ../../config/lazygit/config.yml;
   xdg.configFile."opencode/AGENTS.md".source = ../../config/agents/AGENTS.md;
-  xdg.configFile."opencode/opencode.json".source = ../../config/opencode/opencode.json;
   xdg.configFile."opencode/tui.json".source = ../../config/opencode/tui.json;
   xdg.configFile."opencode/commands" = {
     source = ../../config/agents/commands;

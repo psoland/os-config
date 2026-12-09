@@ -5,6 +5,7 @@ let
   pkgs = flake.inputs.nixpkgs.legacyPackages.aarch64-linux;
   inherit (pkgs) lib;
   spark = flake.homeConfigurations.spark.config;
+  workSpark = flake.homeConfigurations.psoland-work-spark.config;
   base = ../../config/opencode/opencode.json;
   browse = lib.findFirst (p: (p.pname or "") == "browse") null spark.home.packages;
   otherHosts = builtins.attrValues (builtins.removeAttrs flake.homeConfigurations [ "spark" ]);
@@ -14,9 +15,7 @@ assert browse != null;
 assert lib.all (
   host:
   !(lib.any (p: (p.pname or "") == "browse") host.config.home.packages)
-  &&
-    builtins.readFile host.config.xdg.configFile."opencode/opencode.json".source
-    == builtins.readFile base
+  && !(host.config.programs.agentMcp.servers ? browse)
 ) otherHosts;
 pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ python ]; } ''
   export HOME="$TMPDIR/home"
@@ -28,15 +27,68 @@ pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ python ]; } ''
   import json5
 
   with open("${base}") as source:
-      expected = json5.load(source)
-  with open("${spark.xdg.configFile."opencode/opencode.json".source}") as source:
-      actual = json.load(source)
+      base_cfg = json5.load(source)
 
-  expected.setdefault("mcp", {}).setdefault("servers", {})["browse"] = {
-      "type": "local",
-      "command": ["${browse}/bin/browse", "mcp"],
+  expected_spark_oc = dict(base_cfg)
+  expected_spark_oc["mcp"] = {
+      "servers": {
+          "executor": {
+              "type": "remote",
+              "url": "https://executor.sh/mujo/mcp",
+          },
+          "browse": {
+              "type": "local",
+              "command": ["${browse}/bin/browse", "mcp"],
+          },
+      }
   }
-  assert actual == expected, "Browse must preserve all unrelated OpenCode settings"
+  with open("${spark.xdg.configFile."opencode/opencode.json".source}") as source:
+      assert json.load(source) == expected_spark_oc, "Spark OpenCode config mismatch"
+
+  expected_spark_std = {
+      "mcpServers": {
+          "executor": {
+              "url": "https://executor.sh/mujo/mcp",
+          },
+          "browse": {
+              "command": "${browse}/bin/browse",
+              "args": ["mcp"],
+          },
+      }
+  }
+  for label, path in [
+      ("spark pi", "${spark.home.file.".pi/agent/mcp.json".source}"),
+      ("spark antigravity", "${spark.home.file.".gemini/config/mcp_config.json".source}"),
+  ]:
+      with open(path) as source:
+          assert json.load(source) == expected_spark_std, f"{label} MCP config mismatch"
+
+  expected_non_browse_oc = dict(base_cfg)
+  expected_non_browse_oc["mcp"] = {
+      "servers": {
+          "executor": {
+              "type": "remote",
+              "url": "https://executor.sh/mujo/mcp",
+          },
+      }
+  }
+  with open("${workSpark.xdg.configFile."opencode/opencode.json".source}") as source:
+      assert json.load(source) == expected_non_browse_oc, "Non-browse OpenCode config mismatch"
+
+  expected_non_browse_std = {
+      "mcpServers": {
+          "executor": {
+              "url": "https://executor.sh/mujo/mcp",
+          },
+      }
+  }
+  for label, path in [
+      ("work-spark pi", "${workSpark.home.file.".pi/agent/mcp.json".source}"),
+      ("work-spark antigravity", "${workSpark.home.file.".gemini/config/mcp_config.json".source}"),
+  ]:
+      with open(path) as source:
+          assert json.load(source) == expected_non_browse_std, f"{label} MCP config mismatch"
+
   assert subprocess.check_output(
       ["${browse}/bin/browse", "--version"], text=True
   ).strip() == "${browse.version}"

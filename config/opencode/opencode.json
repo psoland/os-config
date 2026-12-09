@@ -94,7 +94,7 @@
       "variant": "medium",
       "permission": "allow"
     }
-  },
+  }
   // Keep the global policy unset so built-in agent restrictions remain effective.
   // "read": {
   //   "*": "allow",
@@ -114,54 +114,5 @@
   //   "web-design-guidlines": "deny"
   // }
   // },
-  "mcp": {
-    // "servers": {
-    //   "research": {
-    //     "type": "remote",
-    //     "url": "https://research.joexbayer.dev/mcp",
-    //     "oauth": false,
-    //     "headers": {
-    //       "Authorization": "Bearer {file:~/.config/research-engine/token}"
-    //     }
-    //   }
-    // },
-    "playwright": {
-      "type": "local",
-      "command": ["npx", "@playwright/mcp@latest"],
-      "enabled": false
-    },
-    "shadcn": {
-      "type": "local",
-      "command": ["npx", "shadcn@latest", "mcp"],
-      "enabled": false
-    },
-    "sideshow": {
-      "type": "remote",
-      "url": "https://sideshow.sh/mcp",
-      "enabled": false
-    },
-    "executor": {
-      "type": "remote",
-      "url": "https://executor.sh/mujo/mcp",
-      "enabled": true
-    },
-    "tripletex": {
-      "type": "remote",
-      "url": "https://mcp.tripletex.no",
-      "enabled": false
-    },
-    "open-computer-use": {
-      "type": "local",
-      "command": ["open-computer-use", "mcp"],
-      "enabled": false
-    }
-    // "sideshow": {
-    //   "type": "remote",
-    //   "url": "https://sideshow.sh/psoland/mcp",
-    //   "enabled": true,
-    //   "headers": {
-    //     "Authorization": "Bearer {env:SIDESHOW_TOKEN}"
-    //   }
-    // }
-  }
+  // MCP servers are injected deterministically from config/agents/mcp.json and modules/home/programs/agent-mcp.nix.
 }

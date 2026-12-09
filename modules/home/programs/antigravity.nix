@@ -22,7 +22,9 @@ let
 
   # Antigravity skills.json matches exact folder names (no wildcards),
   # so expand prefixes into explicit skill names at evaluation time.
-  resolvedExcludedSkills = lib.unique (lib.sort builtins.lessThan (cfg.excludedSkills ++ prefixExcludedSkills));
+  resolvedExcludedSkills = lib.unique (
+    lib.sort builtins.lessThan (cfg.excludedSkills ++ prefixExcludedSkills)
+  );
 
   commandSkills =
     pkgs.runCommand "antigravity-command-skills" { nativeBuildInputs = [ pkgs.python3 ]; } ''

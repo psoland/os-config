@@ -21,6 +21,7 @@
     shellAliases = {
       ll = "eza -la --icons";
       cx = "claude --dangerously-skip-permissions";
+      agy = "agy --dangerously-skip-permissions";
 
       # Nix flakes
       init-flake = "nix flake init -t path:$HOME/.dotfiles#devshell";

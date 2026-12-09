@@ -13,6 +13,8 @@ assert
 assert
   builtins.readFile workMac.home.file.".gemini/config/AGENTS.md".source
   == builtins.readFile ../../config/agents/AGENTS.md;
+assert spark.programs.zsh.shellAliases.agy == "agy --dangerously-skip-permissions";
+assert workMac.programs.zsh.shellAliases.agy == "agy --dangerously-skip-permissions";
 # Pure-eval check for work Mac SSH-relayed Browse MCP (avoids building darwin derivations on Linux).
 assert workMac.programs.agentMcp.servers.browse.command == "ssh";
 assert

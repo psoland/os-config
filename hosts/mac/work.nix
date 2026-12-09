@@ -34,7 +34,7 @@
     "HostKeyAlias=spark"
     "-T"
     "psoland@spark.mau-dinosaur.ts.net"
-    "/home/psoland/.local/bin/browse"
+    "/home/psoland/.nix-profile/bin/browse"
     "mcp"
   ];
 

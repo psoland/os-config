@@ -9,11 +9,11 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "browse";
-  version = "0.1.5";
+  version = "0.3.1";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@opencode/browse-linux-arm64/-/browse-linux-arm64-${finalAttrs.version}.tgz";
-    hash = "sha256-C1UOi2YjmUqUe8mYcEtLxeeW4wcyPeX5R81KvXx9fas=";
+    hash = "sha256-8dzlWVf2oYVqdo4mHAsy4TOimQLgKBSZRotkbBxrmvU=";
   };
 
   sourceRoot = "package";

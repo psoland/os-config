@@ -21,13 +21,13 @@
         "gpt-6.2-sol-ultrafast": {
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
-        "gpt-6.2-astra": {
+        "gpt-6.3-astra": {
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
-        "gpt-6.2-astra-fast": {
+        "gpt-6.3-astra-fast": {
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
-        "gpt-6.2-astra-ultrafast": {
+        "gpt-6.3-astra-ultrafast": {
           "limit": { "context": 1050000, "input": 922000, "output": 128000 }
         },
         "gpt-6-luna": {
@@ -69,7 +69,7 @@
     "astra": {
       "description": "Most capable agent for orchestration, ambiguous goals, architecture, and difficult reasoning. Use to decompose work and resolve conflicting evidence; delegate routine execution.",
       "mode": "all",
-      "model": "openai/gpt-6.2-astra",
+      "model": "openai/gpt-6.3-astra",
       "variant": "medium",
       "permission": "allow"
     },

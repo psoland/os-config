@@ -39,6 +39,7 @@
   ];
 
   programs.rex.config = ../../config/rex/work-mac.lua;
+  dotfiles.clef.enable = true;
 
   home.stateVersion = "25.11";
 

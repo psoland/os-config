@@ -657,7 +657,8 @@ tailnetctl add agents 3000              # https://agents.mujo.no -> 127.0.0.1:30
 tailnetctl add bench.mujo.dev 3001      # another configured domain
 tailnetctl add v2.nagori.previews.mujo.no 18491  # nested hostname
 tailnetctl ls                           # URL, port, and whether it's listening
-tailnetctl rm bench.mujo.dev
+tailnetctl rm bench.mujo.dev            # remove route (warns if app is still listening)
+tailnetctl rm --stop bench.mujo.dev     # remove route and stop your listener on that port
 tailnetctl status                       # proxy's systemd status
 ```
 

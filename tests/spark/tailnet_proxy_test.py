@@ -5,7 +5,9 @@ python3 -m unittest discover -s tests/spark -p 'tailnet_proxy_test.py'
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -375,6 +377,124 @@ if [ "$1" = reload ]; then exit "${TEST_RELOAD_FAILURE:-0}"; fi
         self.routes.rmdir()
         result = self.run_script("ls", success=False)
         self.assertIn("install the proxy first", result.stderr)
+
+    def test_rm_warns_when_user_server_is_still_running(self):
+        self.run_script("add", "agents", "3000")
+        self.stub(
+            "ss",
+            'echo \'LISTEN 0 5 127.0.0.1:3000 0.0.0.0:* users:(("python3",pid=42424,fd=3),("python3",pid=42424,fd=4))\'',
+        )
+        result = self.run_script("rm", "agents")
+        self.assertIn("Removed https://agents.mujo.no", result.stdout)
+        self.assertIn("server is still running on port 3000: python3 (PID 42424)", result.stderr)
+        self.assertIn("kill 42424", result.stderr)
+        self.assertIn("tailnetctl rm --stop", result.stderr)
+
+    def test_rm_warns_when_listener_pid_unavailable(self):
+        self.run_script("add", "agents", "3000")
+        self.env["TEST_LISTENING"] = "1"
+        result = self.run_script("rm", "agents")
+        self.assertIn("still listening on port 3000", result.stderr)
+        self.assertIn("not owned by you", result.stderr)
+
+        self.run_script("add", "agents", "3000")
+        stop_result = self.run_script("rm", "--stop", "agents")
+        self.assertIn("not owned by you", stop_result.stderr)
+        self.assertIn("not stopping it", stop_result.stderr)
+
+    def test_rm_when_nothing_listening(self):
+        self.run_script("add", "agents", "3000")
+        result = self.run_script("rm", "agents")
+        self.assertEqual(result.stderr, "")
+
+        self.run_script("add", "agents", "3000")
+        stop_result = self.run_script("rm", "--stop", "agents")
+        self.assertIn("nothing is listening on port 3000", stop_result.stderr)
+
+    def test_rm_and_stop_skip_when_port_is_shared_by_another_route(self):
+        self.run_script("add", "agents", "3000")
+        self.run_script("add", "alias", "3000")
+        self.stub(
+            "ss",
+            'echo \'LISTEN 0 5 127.0.0.1:3000 0.0.0.0:* users:(("python3",pid=42424,fd=3))\'',
+        )
+        result = self.run_script("rm", "--stop", "agents")
+        self.assertIn("still used by alias.mujo.no", result.stderr)
+        self.assertIn("not stopping", result.stderr)
+        self.assertFalse((self.routes / "agents.mujo.no.caddy").exists())
+        self.assertTrue((self.routes / "alias.mujo.no.caddy").exists())
+
+    def test_rejects_bad_rm_arguments(self):
+        for args in [
+            ("rm", "--bogus", "agents"),
+            ("rm", "--stop"),
+            ("rm", "--stop", "--stop", "agents"),
+            ("rm", "agents", "extra"),
+        ]:
+            self.run_script(*args, success=False)
+
+    @unittest.skipUnless(shutil.which("ss"), "real ss is needed for live listener test")
+    def test_rm_stop_terminates_real_user_listener(self):
+        (self.bin / "ss").unlink()
+
+        def spawn_listener():
+            # Pick a free loopback port and hold it open in a subprocess.
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+                probe.bind(("127.0.0.1", 0))
+                port = probe.getsockname()[1]
+            proc = subprocess.Popen(
+                [
+                    sys.executable, "-c",
+                    "import signal, socket, sys, time; "
+                    "signal.signal(signal.SIGTERM, lambda *_: sys.exit(0)); "
+                    f"s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); "
+                    f"s.bind(('127.0.0.1', {port})); s.listen(5); "
+                    "print('READY', flush=True); "
+                    "time.sleep(60)",
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            def cleanup(p=proc):
+                if p.poll() is None:
+                    p.terminate()
+                    p.wait(timeout=5)
+                if p.stdout:
+                    p.stdout.close()
+                if p.stderr:
+                    p.stderr.close()
+
+            self.addCleanup(cleanup)
+            self.assertEqual(proc.stdout.readline().strip(), "READY")
+            return proc, str(port)
+
+        # 1. Reload failure must NOT stop the listener even with --stop.
+        proc1, port1 = spawn_listener()
+        self.run_script("add", "app1", port1)
+        self.env["TEST_RELOAD_FAILURE"] = "1"
+        self.run_script("rm", "--stop", "app1", success=False)
+        self.assertIsNone(proc1.poll())
+        self.env["TEST_RELOAD_FAILURE"] = "0"
+
+        # 2. Default rm warns with PID but leaves listener running.
+        warn_res = self.run_script("rm", "app1")
+        self.assertIn(f"PID {proc1.pid}", warn_res.stderr)
+        self.assertIsNone(proc1.poll())
+
+        # 3. rm --stop <host> terminates it cleanly.
+        self.run_script("add", "app1", port1)
+        stop_res = self.run_script("rm", "--stop", "app1")
+        self.assertIn(f"Stopped server on port {port1}", stop_res.stdout)
+        self.assertIn(f"PID {proc1.pid}", stop_res.stdout)
+        self.assertEqual(proc1.wait(timeout=5), 0)
+
+        # 4. rm <host> --stop (flag after host) also works, including nested hostnames.
+        proc2, port2 = spawn_listener()
+        self.run_script("add", "v2.preview.mujo.no", port2)
+        stop_res2 = self.run_script("rm", "v2.preview.mujo.no", "--stop")
+        self.assertIn(f"Stopped server on port {port2}", stop_res2.stdout)
+        self.assertEqual(proc2.wait(timeout=5), 0)
 
 
 if __name__ == "__main__":

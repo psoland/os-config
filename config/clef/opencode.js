@@ -32,7 +32,7 @@ export default Plugin.define({
           name: "Spark Clef",
           activation: "enabled",
           package: "@opencode/ai/providers/openai-compatible",
-          settings: { baseURL: "http://127.0.0.1:18000/clef-flash/v1" },
+          settings: { baseURL: @baseUrl@ },
         },
         models: [{
           ...Model.Info.default(providerID, modelID),

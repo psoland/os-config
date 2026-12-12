@@ -28,7 +28,9 @@ configured domain or a nested name such as `v2.preview.mujo.no`.
    for certificate issuance. Share the verified URL.
 
 Use `tailnetctl rm <name-or-hostname>` when asked to remove a route; verify with
-`tailnetctl ls`. Removing a route does not stop the app.
+`tailnetctl ls`. Removing a route does not stop the app by default, but warns if
+a server is still listening on that port. Pass `--stop` (`tailnetctl rm --stop <name-or-hostname>`)
+to also stop a listener you own when no other route shares the port.
 
 ## Access and troubleshooting
 

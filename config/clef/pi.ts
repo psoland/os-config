@@ -1,9 +1,9 @@
-import { classify } from "@systemOneModule@";
+import { classify } from @systemOneModule@;
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export default function (pi: ExtensionAPI) {
   pi.registerProvider("spark-clef", {
-    baseUrl: "http://127.0.0.1:18000/clef-flash/v1",
+    baseUrl: @baseUrl@,
     apiKey: "local",
     models: [{
       type: "classifier",

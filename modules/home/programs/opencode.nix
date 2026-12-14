@@ -7,7 +7,8 @@
 
 {
   home.packages = [
-    pkgs.opencode
+    # Temporary pin for 2.5.1; revert once NixOS/nixpkgs#602310 hits nixpkgs-unstable.
+    (pkgs.callPackage ../../../packages/opencode.nix { })
   ];
 
   # Keep entrypoints and helpers in one store tree so relative imports also

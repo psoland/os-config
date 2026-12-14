@@ -1,4 +1,4 @@
-import { getAgentDir, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { getAgentDir, parseSkillBlock, stripFrontmatter, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fuzzyFilter, Input, matchesKey, SelectList, truncateToWidth, type AutocompleteProvider, type SelectItem } from "@earendil-works/pi-tui";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
@@ -12,8 +12,9 @@ interface Action extends SelectItem {
 }
 
 type Choice = { item: SelectItem; delete?: boolean };
+type PickOptions = { canDelete?: boolean; toggle?: (item: SelectItem) => void };
 
-function pick(ctx: ExtensionContext, title: string, items: SelectItem[], canDelete = false) {
+function pick(ctx: ExtensionContext, title: string, items: SelectItem[], options: PickOptions = {}) {
   return ctx.ui.custom<Choice | undefined>((tui, theme, keys, done) => {
     const input = new Input({ prompt: "> ", placeholder: "Search…", placeholderStyle: (s) => theme.fg("dim", s) });
     const listTheme = {
@@ -31,7 +32,8 @@ function pick(ctx: ExtensionContext, title: string, items: SelectItem[], canDele
       capturesViewportInput: true,
       invalidate() { input.invalidate(); },
       render(width: number) {
-        const hint = canDelete ? "Enter restore · Ctrl+D delete · Esc close" : "Enter select · Esc close";
+        const hint = options.toggle ? "Enter toggle · Esc done" : options.canDelete
+          ? "Enter restore · Ctrl+D delete · Esc close" : "Enter select · Esc close";
         return [
           theme.fg("accent", title),
           ...input.render(width),
@@ -45,10 +47,15 @@ function pick(ctx: ExtensionContext, title: string, items: SelectItem[], canDele
           return;
         }
         const confirm = keys.matches(data, "tui.select.confirm");
-        const remove = canDelete && matchesKey(data, "ctrl+d");
+        const remove = options.canDelete && matchesKey(data, "ctrl+d");
         if (confirm || remove) {
           const item = list.getSelectedItem();
-          if (item) done({ item, delete: remove });
+          if (item && options.toggle) {
+            options.toggle(item);
+            tui.requestRender();
+          } else if (item) {
+            done({ item, delete: remove });
+          }
           return;
         }
         if (keys.matches(data, "tui.select.up") || keys.matches(data, "tui.select.down") ||
@@ -99,9 +106,91 @@ function draftPreview(value: string, text: string): SelectItem {
   return { value, label, description };
 }
 
+function escapeAttribute(text: string): string {
+  return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function createSkillQueue(pi: ExtensionAPI) {
+  const queued = new Map<string, string>();
+  const statusKey = "palette-skills";
+  const maxSkills = 3;
+  const prefix = "skill:";
+
+  function updateStatus(ctx: ExtensionContext) {
+    ctx.ui.setStatus(statusKey, queued.size ? `Skills for next turn: ${[...queued.keys()].join(", ")}` : undefined);
+  }
+
+  pi.on("session_start", (_event, ctx) => {
+    queued.clear();
+    updateStatus(ctx);
+  });
+  pi.on("before_agent_start", (event, ctx) => {
+    if (event.messageType !== "user" || queued.size === 0) return;
+    const alreadyLoaded = parseSkillBlock(event.prompt);
+    const skills = event.systemPromptOptions.skills;
+    const names: string[] = [];
+    const blocks: string[] = [];
+    for (const [name, filePath] of queued) {
+      if (alreadyLoaded?.name === name && alreadyLoaded.location === filePath) continue;
+      const skill = skills?.find((candidate) => candidate.name === name && candidate.filePath === filePath);
+      if (!skill) {
+        ctx.ui.notify(`Skill no longer available: ${name}`, "warning");
+        continue;
+      }
+      try {
+        const body = stripFrontmatter(readFileSync(skill.filePath, "utf8")).trim();
+        blocks.push(`<skill name="${escapeAttribute(name)}" location="${escapeAttribute(skill.filePath)}">\nReferences are relative to ${skill.baseDir}.\n\n${body}\n</skill>`);
+        names.push(name);
+      } catch {
+        ctx.ui.notify(`Unable to read skill: ${name}`, "warning");
+      }
+    }
+    queued.clear();
+    updateStatus(ctx);
+    if (blocks.length === 0) return;
+    ctx.ui.notify(`Applied skills: ${names.join(", ")}`, "info");
+    return {
+      message: {
+        customType: "palette-skill-context",
+        content: `Skills selected by the user for this request:\n\n${blocks.join("\n\n")}`,
+        display: false,
+      },
+    };
+  });
+
+  return function skillAction(ctx: ExtensionContext): Action | undefined {
+    const skills = pi.getCommands().filter((command) => command.source === "skill" && command.name.startsWith(prefix));
+    if (skills.length === 0) return;
+    const info = new Map(skills.map((skill) => [skill.name.slice(prefix.length), skill]));
+    const items = [...info.keys()].sort().map((name): SelectItem => ({ value: name, label: name }));
+    function mark(item: SelectItem) {
+      item.description = `${queued.has(item.value) ? "[queued] " : ""}${info.get(item.value)?.description ?? ""}`;
+    }
+    items.forEach(mark);
+    return {
+      value: "queue-skills", label: "Queue skills", description: "Choose skills to attach to your next prompt",
+      async run() {
+        await pick(ctx, "Skills for next prompt", items, {
+          toggle(item) {
+            if (queued.has(item.value)) queued.delete(item.value);
+            else if (queued.size < maxSkills) queued.set(item.value, info.get(item.value)!.sourceInfo.path);
+            else {
+              ctx.ui.notify(`Queue holds up to ${maxSkills} skills. Unqueue one first.`, "warning");
+              return;
+            }
+            mark(item);
+            updateStatus(ctx);
+          },
+        });
+      },
+    };
+  };
+}
+
 export default function commandPalette(pi: ExtensionAPI) {
   let open = false;
   let autocomplete: AutocompleteProvider | undefined;
+  const skillAction = createSkillQueue(pi);
   pi.on("session_start", (_event, ctx) => {
     // Unlike pi.getCommands(), the editor catalog also contains native commands.
     // Keep the current provider so the palette respects the active session's resources.
@@ -161,7 +250,7 @@ export default function commandPalette(pi: ExtensionAPI) {
                 }
               });
               if (items.length === 0) return ctx.ui.notify("No stashed drafts.", "info");
-              const choice = await pick(ctx, "Stashed prompts", items, true);
+              const choice = await pick(ctx, "Stashed prompts", items, { canDelete: true });
               if (!choice) return;
               if (!choice.delete) return restore(choice.item.value);
               if (await ctx.ui.confirm("Delete stashed prompt?", truncateToWidth(choice.item.label, 70))) {
@@ -178,6 +267,8 @@ export default function commandPalette(pi: ExtensionAPI) {
             },
           });
         }
+        const skills = skillAction(ctx);
+        if (skills) actions.push(skills);
         const suggestions = await autocomplete?.getSuggestions(["/"], 0, 1, {
           signal: new AbortController().signal,
         }).catch(() => null);

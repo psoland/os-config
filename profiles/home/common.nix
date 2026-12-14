@@ -11,9 +11,9 @@ let
   knowit-pdf = pkgs.callPackage ../../packages/knowit-pdf.nix { };
   markdown-pdf = pkgs.callPackage ../../packages/markdown-pdf.nix { };
   plannotator-tui = pkgs.callPackage ../../packages/plannotator-tui.nix { };
-  deepseek-harness = pkgs.callPackage ../../packages/deepseek-harness.nix {
-    src = inputs.deepseek-harness;
-  };
+  #deepseek-harness = pkgs.callPackage ../../packages/deepseek-harness.nix {
+  #  src = inputs.deepseek-harness;
+  #};
   varlock = pkgs.callPackage ../../packages/varlock.nix { };
 in
 {
@@ -171,6 +171,8 @@ in
   home.file.".claude/CLAUDE.md".source = ../../config/agents/AGENTS.md;
   home.file.".codex/AGENTS.md".source = ../../config/agents/AGENTS.md;
   home.file.".pi/agent/AGENTS.md".source = ../../config/agents/AGENTS.md;
+  home.file.".pi/agent/extensions/command-palette.ts".source = ../../config/pi/command-palette.ts;
+  home.file.".pi/agent/keybindings.json".source = ../../config/pi/keybindings.json;
   home.file.".agents/skills" = {
     source = ../../config/agents/skills;
     recursive = true;

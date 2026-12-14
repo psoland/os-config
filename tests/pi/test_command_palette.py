@@ -35,7 +35,10 @@ class Terminal:
                     "--no-context-files", "--tui-mode", mode,
                 ],
                 cwd=home, stdin=slave, stdout=slave, stderr=slave,
-                env={"HOME": str(home), "PATH": os.environ["PATH"], "TERM": "xterm-256color"},
+                env={
+                    "HOME": str(home), "TMPDIR": str(home), "PATH": os.environ["PATH"],
+                    "TERM": "xterm-256color",
+                },
             )
         finally:
             os.close(slave)

@@ -24,6 +24,7 @@ in
     ../../modules/home/programs/starship.nix
     ../../modules/home/programs/nvim.nix
     ../../modules/home/programs/opencode.nix
+    ../../modules/home/programs/pi.nix
     ../../modules/home/programs/clef.nix
     ../../modules/home/programs/agent-mcp.nix
     ../../modules/home/programs/antigravity.nix
@@ -32,6 +33,8 @@ in
     ../../modules/home/services/taildrop.nix
     inputs.hunk.homeManagerModules.default
   ];
+
+  programs.pi-coding-agent.enable = true;
 
   # Ghostty terminfo: ghostty itself is Linux-only in nixpkgs; on macOS the
   # Ghostty.app bundle ships its own terminfo, so we only need this on Linux.
@@ -58,7 +61,6 @@ in
       pgcli
       codex
       claude-code
-      pi-coding-agent
       #      deepseek-harness
       open-computer-use
       knowit-pdf
@@ -76,7 +78,6 @@ in
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       # macOS uses Apple clang from Xcode CLT.
       gcc
-      xclip # Pi uses this to access the X11 clipboard.
     ]
     ++ [
 
@@ -149,13 +150,6 @@ in
       (writeShellScriptBin "td" (builtins.readFile ./td.sh))
       (writeShellScriptBin "tdl" (builtins.readFile ./tdl.sh))
       (writeShellScriptBin "ts" (builtins.readFile ./ts.sh))
-
-      # Pi-coding-agent installed through npx. Keep this as a reference while
-      # using the reproducible nixpkgs package above.
-      # (writeShellScriptBin "pi" ''
-      #   exec ${nodejs}/bin/npx -y @earendil-works/pi-coding-agent@latest "$@"
-      # '')
-
     ];
 
   programs.hunk = {
@@ -170,9 +164,6 @@ in
   # Configs from config folder
   home.file.".claude/CLAUDE.md".source = ../../config/agents/AGENTS.md;
   home.file.".codex/AGENTS.md".source = ../../config/agents/AGENTS.md;
-  home.file.".pi/agent/AGENTS.md".source = ../../config/agents/AGENTS.md;
-  home.file.".pi/agent/extensions/command-palette.ts".source = ../../config/pi/command-palette.ts;
-  home.file.".pi/agent/keybindings.json".source = ../../config/pi/keybindings.json;
   home.file.".agents/skills" = {
     source = ../../config/agents/skills;
     recursive = true;
@@ -186,10 +177,6 @@ in
     recursive = true;
   };
   home.file.".codex/prompts" = {
-    source = ../../config/agents/commands;
-    recursive = true;
-  };
-  home.file.".pi/agent/prompts" = {
     source = ../../config/agents/commands;
     recursive = true;
   };

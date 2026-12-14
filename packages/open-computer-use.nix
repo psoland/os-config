@@ -12,6 +12,7 @@
 }:
 
 let
+  pin = (builtins.fromJSON (builtins.readFile ./pins.json)).open-computer-use;
   python = python3.withPackages (ps: [ ps.pygobject3 ]);
   linuxWrapperArgs = lib.optionals stdenv.hostPlatform.isLinux [
     "--prefix"
@@ -34,14 +35,11 @@ let
     "open-codex-computer-use-mcp"
   ];
 in
-stdenvNoCC.mkDerivation (finalAttrs: {
+stdenvNoCC.mkDerivation {
   pname = "open-computer-use";
-  version = "1.1.6";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://registry.npmjs.org/open-computer-use/-/open-computer-use-${finalAttrs.version}.tgz";
-    hash = "sha256-YEoMi7TPDi9RmQtOGsVVk6lba2TT/IMbYTPFpTS7r5I=";
-  };
+  src = fetchurl pin.sources.default;
 
   sourceRoot = "package";
   nativeBuildInputs = [ makeWrapper ];
@@ -76,4 +74,4 @@ stdenvNoCC.mkDerivation (finalAttrs: {
       "x86_64-darwin"
     ];
   };
-})
+}

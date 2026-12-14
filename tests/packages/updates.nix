@@ -24,12 +24,12 @@ pkgs.runCommand "updated-package-smoke-check" { } ''
   export XDG_DATA_HOME="$HOME/.local/share"
   export XDG_STATE_HOME="$HOME/.local/state"
   mkdir -p "$HOME"
-  ${hunk}/bin/hunk --version | grep -F '0.25.0'
-  ${herdr}/bin/herdr --version | grep -F '0.9.5'
-  ${varlock}/bin/varlock --version | grep -F '1.25.0'
+  ${hunk}/bin/hunk --version | grep -F '${hunk.version}'
+  ${herdr}/bin/herdr --version | grep -F '${herdr.version}'
+  ${varlock}/bin/varlock --version | grep -F '${varlock.version}'
   ${computer}/bin/open-computer-use --help >/dev/null
   ${lib.optionalString (pkgs.stdenv.hostPlatform.system == "aarch64-linux") ''
-    ${browse}/bin/browse --version | grep -Fx '0.1.5'
+    ${browse}/bin/browse --version | grep -Fx '${browse.version}'
   ''}
   touch "$out"
 ''

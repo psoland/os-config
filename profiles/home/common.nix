@@ -14,16 +14,7 @@ let
   deepseek-harness = pkgs.callPackage ../../packages/deepseek-harness.nix {
     src = inputs.deepseek-harness;
   };
-  varlock = pkgs.runCommand "varlock-1.25.0" { nativeBuildInputs = [ pkgs.makeWrapper ]; } ''
-    mkdir -p "$out/lib/varlock" "$out/bin"
-    tar -xzf ${
-      pkgs.fetchurl {
-        url = "https://registry.npmjs.org/varlock/-/varlock-1.25.0.tgz";
-        hash = "sha256-ysUahWu3E05Riot2bOMNUmA1yqIntW6jzIB+qMxDBcc=";
-      }
-    } -C "$out/lib/varlock" --strip-components=1
-    makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/varlock" --add-flags "$out/lib/varlock/bin/cli.js"
-  '';
+  varlock = pkgs.callPackage ../../packages/varlock.nix { };
 in
 {
 

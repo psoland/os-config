@@ -7,14 +7,17 @@
   ffmpeg,
 }:
 
+let
+  pin = (builtins.fromJSON (builtins.readFile ./pins.json)).browse;
+  source =
+    pin.sources.${stdenvNoCC.hostPlatform.system}
+      or (throw "browse is unsupported on ${stdenvNoCC.hostPlatform.system}");
+in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "browse";
-  version = "0.3.1";
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://registry.npmjs.org/@opencode/browse-linux-arm64/-/browse-linux-arm64-${finalAttrs.version}.tgz";
-    hash = "sha256-8dzlWVf2oYVqdo4mHAsy4TOimQLgKBSZRotkbBxrmvU=";
-  };
+  src = fetchurl source;
 
   sourceRoot = "package";
   nativeBuildInputs = [
@@ -49,7 +52,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     homepage = "https://github.com/anomalyco/browse";
     license = lib.licenses.mit;
     mainProgram = "browse";
-    platforms = [ "aarch64-linux" ];
+    platforms = builtins.attrNames pin.sources;
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
   };
 })

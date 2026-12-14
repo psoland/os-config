@@ -4,33 +4,16 @@
   fetchurl,
 }:
 let
-  version = "0.1.22";
-  platforms = {
-    aarch64-linux = {
-      target = "linux-aarch64";
-      hash = "sha256-mHV5hSRdRfjXPdheaLE5t/FnwoSIu4nt2YNMP1pc9M8=";
-    };
-    x86_64-linux = {
-      target = "linux-x86_64";
-      hash = "sha256-MFTsOZLOgMVxXXIcqp3O+mBWch0V3BE/R1CvznY7pd8=";
-    };
-    aarch64-darwin = {
-      target = "macos-aarch64";
-      hash = "sha256-kHmNqt76jRJrkO8Lzb6cfdqcbPvwEaJHBlq12jSPNQ4=";
-    };
-  };
-  platform =
-    platforms.${stdenvNoCC.hostPlatform.system}
+  pin = (builtins.fromJSON (builtins.readFile ./pins.json)).herdr-core;
+  source =
+    pin.sources.${stdenvNoCC.hostPlatform.system}
       or (throw "herdr-core is unsupported on ${stdenvNoCC.hostPlatform.system}");
 in
 stdenvNoCC.mkDerivation {
   pname = "herdr-core";
-  inherit version;
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://releases.herdr.dev/core/${version}/herdr-core-${platform.target}.tar.gz";
-    inherit (platform) hash;
-  };
+  src = fetchurl source;
 
   sourceRoot = ".";
   dontConfigure = true;
@@ -64,7 +47,7 @@ stdenvNoCC.mkDerivation {
     homepage = "https://herdr.dev/core/";
     license = lib.licenses.asl20;
     mainProgram = "hc";
-    platforms = builtins.attrNames platforms;
+    platforms = builtins.attrNames pin.sources;
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
   };
 }

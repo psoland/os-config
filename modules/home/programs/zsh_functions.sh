@@ -38,13 +38,19 @@ function git_clone() {
   git clone --bare "$1" .bare
 }
 
-# Update this repository's Nix flake inputs.
+# Update this repository's Nix flake inputs or package pins.
 function update() {
   local dotfiles_root="$HOME/.dotfiles"
 
   if [[ "$(git rev-parse --show-toplevel 2>/dev/null)" != "$dotfiles_root" ]]; then
     echo "update must be run from $dotfiles_root or one of its subdirectories." >&2
     return 1
+  fi
+
+  if [[ "${1:-}" == --pins ]]; then
+    shift
+    python3 "$dotfiles_root/scripts/update-pins.py" "$@"
+    return $?
   fi
 
   nix flake update "$@"

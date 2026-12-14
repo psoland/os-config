@@ -1,0 +1,63 @@
+{
+  "browse": {
+    "sources": {
+      "aarch64-linux": {
+        "hash": "sha256-CVZS+TJbaQEUQbDWGzMEYrp170jKNDdCI0Y2/dw4YZI=",
+        "url": "https://registry.npmjs.org/@opencode/browse-linux-arm64/-/browse-linux-arm64-0.4.0.tgz"
+      }
+    },
+    "version": "0.4.0"
+  },
+  "herdr-core": {
+    "sources": {
+      "aarch64-darwin": {
+        "hash": "sha256-QmJ8uTKNGBuAqqgvZOT0BP198S+fjHIyadcgjV6nbQk=",
+        "url": "https://releases.herdr.dev/core/0.1.23/herdr-core-macos-aarch64.tar.gz"
+      },
+      "aarch64-linux": {
+        "hash": "sha256-fqLUo+0dW4uTMx9yZmqr9uIZ3HPBeRqEq0/0pu+TSD0=",
+        "url": "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-aarch64.tar.gz"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-wneaGD2NrlGD4Io0krf8sk6V1domOGQoNlqISpwCBm0=",
+        "url": "https://releases.herdr.dev/core/0.1.23/herdr-core-linux-x86_64.tar.gz"
+      }
+    },
+    "version": "0.1.23"
+  },
+  "open-computer-use": {
+    "sources": {
+      "default": {
+        "hash": "sha256-1qAFM63cSPSgPFAK2rtb/QOw19gQXFqY5lJU0YxctTk=",
+        "url": "https://registry.npmjs.org/open-computer-use/-/open-computer-use-1.1.7.tgz"
+      }
+    },
+    "version": "1.1.7"
+  },
+  "plannotator-tui": {
+    "sources": {
+      "aarch64-darwin": {
+        "hash": "sha256-91ZSQffsBPSdUXN2YNj5R90n+O75X9v9oL4OhBqBO0Q=",
+        "url": "https://github.com/plannotator/plannotator-tui/releases/download/v0.23.0/plannotator-tui-aarch64-apple-darwin"
+      },
+      "aarch64-linux": {
+        "hash": "sha256-8/usbGMw6y+WgXqBlsE591DULY6eiNAJKGR8MaDqa30=",
+        "url": "https://github.com/plannotator/plannotator-tui/releases/download/v0.23.0/plannotator-tui-aarch64-unknown-linux-gnu"
+      },
+      "x86_64-linux": {
+        "hash": "sha256-BjTNez7sO4B09D3Jio/j5xnLWIacoao3SaCPjikFDv8=",
+        "url": "https://github.com/plannotator/plannotator-tui/releases/download/v0.23.0/plannotator-tui-x86_64-unknown-linux-musl"
+      }
+    },
+    "version": "0.23.0"
+  },
+  "varlock": {
+    "sources": {
+      "default": {
+        "hash": "sha256-wv8vavOK0o3BB05Mx7zkPPPHo6kMnkxBSQcXmmcjuoM=",
+        "url": "https://registry.npmjs.org/varlock/-/varlock-1.26.0.tgz"
+      }
+    },
+    "version": "1.26.0"
+  }
+}

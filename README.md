@@ -25,7 +25,7 @@ migration instructions before applying on a machine with an existing config.
 all hosts through the shared Home Manager profile. Run `plannotator-tui plan.md`
 to annotate a plan, `plannotator-tui last` to review an agent reply, or
 `plannotator-tui review` to review local changes. The pinned release and platform
-hashes live in `packages/plannotator-tui.nix`; update them and reapply Home Manager
+hashes live in `packages/pins.json`; run `update --pins` and reapply Home Manager
 to upgrade. Configuration and review state remain writable in its normal XDG
 directories; no agent hooks or Herdr plugins are installed.
 
@@ -514,13 +514,26 @@ System journal cleanup is intentionally separate because it requires root privil
 sudo journalctl --vacuum-size=500M
 ```
 
-### Update flake inputs
+### Update flake inputs and package pins
 
 ```bash
 cd ~/.dotfiles
-nix flake update
+update                      # refresh flake.lock
+update nixpkgs              # refresh only one flake input
+update --pins               # refresh packages/pins.json
+update --pins --check       # preview available pin updates
+update --pins browse        # refresh only selected pinned package(s)
+git diff                    # review before applying
 apply
 ```
+
+`update --pins` checks stable releases of Browse, Herdr Core, Open Computer Use,
+Plannotator TUI, and Varlock. It downloads, verifies against upstream digests,
+and hashes every supported artifact for changed versions before writing the pin
+file. Pass `--check` to preview updates without modifying `packages/pins.json`,
+or pass package names to update a subset. From a shell without the `update`
+function, use `python3 scripts/update-pins.py`. Flake inputs fixed to a tag or
+commit and the other package pins are updated manually.
 
 ### Use project templates
 

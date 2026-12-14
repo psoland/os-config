@@ -23,7 +23,6 @@ let
     }).src;
 in
 assert lib.all configured homes;
-assert package.version == "0.12.0";
 assert package.meta.mainProgram == "plannotator-tui";
 assert flake.packages.x86_64-linux.plannotator-tui.dontFixup;
 assert flake.packages.aarch64-darwin.plannotator-tui.dontFixup;

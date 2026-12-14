@@ -115,7 +115,8 @@ def main():
             child_path = call(
                 "exec", sys.executable, "-c", "import os; print(os.environ['PATH'])"
             ).strip()
-            assert child_path.startswith(args.profile_bin + ":"), child_path
+            # Herdr Core merges the launcher's PATH after the login shell's PATH.
+            assert args.profile_bin in child_path.split(os.pathsep), child_path
 
             program = (
                 "import sys\n"

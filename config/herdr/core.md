@@ -1,10 +1,10 @@
 # Herdr Core and the mobile app
 
-`modules/home/programs/herdr-core.nix` installs the pinned official **herdr-core
-0.1.22** release (`herdr-core` and `hc`) alongside Herdr TUI on all configured
+`modules/home/programs/herdr-core.nix` installs the pinned official **Herdr Core**
+release (`herdr-core` and `hc`) alongside Herdr TUI on all configured
 Linux and Apple Silicon macOS hosts. The package retains the signed macOS
-application bundle. Update its version and hashes in `packages/herdr-core.nix`,
-then apply Home Manager; do not use the upstream installer or `hc update`.
+application bundle. Refresh its version and hashes with `update --pins`, then
+apply Home Manager; do not use the upstream installer or `hc update`.
 
 ## Connect the mobile app
 

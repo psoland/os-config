@@ -7,34 +7,17 @@
   zlib,
 }:
 let
-  version = "0.12.0";
-  platforms = {
-    x86_64-linux = {
-      target = "x86_64-unknown-linux-musl";
-      hash = "sha256-cwidUz0yz5UiwGCB7laIrGkV/K2VnLrgD1rmw/qYh0E=";
-    };
-    aarch64-linux = {
-      target = "aarch64-unknown-linux-gnu";
-      hash = "sha256-8mgONRxm0x5f5jTID2L3/Lnij6/e4K80sQKEcfyXKJA=";
-    };
-    aarch64-darwin = {
-      target = "aarch64-apple-darwin";
-      hash = "sha256-CL4upuQlrzLFbK3XuWVVoaDgg/lM/H6xryvwlJTyxZg=";
-    };
-  };
-  platform =
-    platforms.${stdenvNoCC.hostPlatform.system}
+  pin = (builtins.fromJSON (builtins.readFile ./pins.json)).plannotator-tui;
+  source =
+    pin.sources.${stdenvNoCC.hostPlatform.system}
       or (throw "plannotator-tui is unsupported on ${stdenvNoCC.hostPlatform.system}");
   needsPatching = stdenvNoCC.hostPlatform.system == "aarch64-linux";
 in
 stdenvNoCC.mkDerivation {
   pname = "plannotator-tui";
-  inherit version;
+  inherit (pin) version;
 
-  src = fetchurl {
-    url = "https://github.com/plannotator/plannotator-tui/releases/download/v${version}/plannotator-tui-${platform.target}";
-    inherit (platform) hash;
-  };
+  src = fetchurl source;
 
   dontUnpack = true;
   dontBuild = true;
@@ -56,7 +39,7 @@ stdenvNoCC.mkDerivation {
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
-    test "$("$out/bin/plannotator-tui" --version)" = "plannotator-tui ${version}"
+    test "$("$out/bin/plannotator-tui" --version)" = "plannotator-tui ${pin.version}"
     runHook postInstallCheck
   '';
 
@@ -65,7 +48,7 @@ stdenvNoCC.mkDerivation {
     homepage = "https://github.com/plannotator/plannotator-tui";
     license = lib.licenses.mit;
     mainProgram = "plannotator-tui";
-    platforms = builtins.attrNames platforms;
+    platforms = builtins.attrNames pin.sources;
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
   };
 }

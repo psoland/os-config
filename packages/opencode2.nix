@@ -7,19 +7,19 @@
 }:
 
 let
-  version = "2.4.2";
+  version = "2.5.1";
   platforms = {
     aarch64-linux = {
       name = "linux-arm64";
-      hash = "sha256-0IR/WHrcpzOcaeImMcUO3W5Pl97pnOyFluHsgQuYrpU=";
+      hash = "sha256-ydQUJVOesl1VJw75erjqJCdfUz000usIznEB+0EgexQ=";
     };
     x86_64-linux = {
       name = "linux-x64-baseline";
-      hash = "sha256-BQyqoz5I+V+3axDgUndQwfiHh7rSfJnM62DYVF6YUP0=";
+      hash = "sha256-qImaAcehDB1X0DeWCR5D0dctdItrgXybSAboM3jgq1M=";
     };
     aarch64-darwin = {
       name = "darwin-arm64";
-      hash = "sha256-PPoEu6ktsxRk1JMJp74r48kLMrSqV5KlVrX6GPI4QYo=";
+      hash = "sha256-/sa675IrN84Ob5uLwB+hWnRQkaxMp4DS7d4ZFzBw6kc=";
     };
   };
   platform =

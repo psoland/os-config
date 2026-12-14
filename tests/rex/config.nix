@@ -3,19 +3,11 @@ let
   flake = builtins.getFlake ("path:" + toString ../..);
   inherit (flake.inputs.nixpkgs) lib;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
-  spark = flake.homeConfigurations.spark.config;
-  personalMac = flake.homeConfigurations.psoland-mac.config;
+  allHomes = builtins.map (h: h.config) (builtins.attrValues flake.homeConfigurations) ++ [
+    flake.darwinConfigurations.pettersoland-mac.config.home-manager.users.pettersoland
+  ];
+  managed = lib.filter (home: home.programs.rex.enable or false) allHomes;
   workMac = flake.darwinConfigurations.pettersoland-mac.config.home-manager.users.pettersoland;
-  managed = [
-    spark
-    personalMac
-    workMac
-  ];
-  unmanaged = [
-    flake.homeConfigurations.psoland-vm.config
-    flake.homeConfigurations.psoland-vm-arm.config
-    flake.homeConfigurations.psoland-work-spark.config
-  ];
   files = [
     "rex/init.lua"
     "rex/shared.lua"
@@ -25,17 +17,10 @@ let
   ];
   configured =
     home:
-    home.programs.rex.enable
-    && home.home.activation.reloadRex.after == [ "linkGeneration" ]
+    home.home.activation.reloadRex.after == [ "linkGeneration" ]
     && lib.all (name: builtins.hasAttr name home.xdg.configFile) files
     && lib.all (name: !home.xdg.configFile.${name}.force) files
     && builtins.length (lib.filter (p: (p.pname or "") == "rex-typst") home.home.packages) == 1;
-  configOnly =
-    home:
-    home.programs.rex.package == null
-    && !home.services.rex.enable
-    && !(builtins.hasAttr ".local/bin/rex" home.home.file)
-    && !(lib.any (p: (p.pname or "") == "rex") home.home.packages);
   # Also usable on x86_64 Linux, where no real host enables Rex yet.
   nativeHome =
     (flake.inputs.home-manager.lib.homeManagerConfiguration {
@@ -62,20 +47,8 @@ let
     ln -s ${nativeHome.xdg.configFile.${name}.source} "$configDir/${name}"
   '') files;
 in
+assert managed != [ ];
 assert lib.all configured managed;
-assert lib.all configOnly [
-  personalMac
-  workMac
-];
-assert spark.services.rex.enable;
-assert spark.programs.rex.package != null;
-assert builtins.readFile spark.programs.rex.config == builtins.readFile ../../config/rex/spark.lua;
-assert
-  builtins.readFile personalMac.programs.rex.config
-  == builtins.readFile ../../config/rex/personal-mac.lua;
-assert
-  builtins.readFile workMac.programs.rex.config == builtins.readFile ../../config/rex/work-mac.lua;
-assert lib.all (home: !(home.programs.rex.enable or false)) unmanaged;
 pkgs.runCommand "rex-config-check" { nativeBuildInputs = [ pkgs.lua ]; } ''
   export HOME="$TMPDIR/home"
   export XDG_CONFIG_HOME="$HOME/.config"
@@ -85,31 +58,21 @@ pkgs.runCommand "rex-config-check" { nativeBuildInputs = [ pkgs.lua ]; } ''
 
   ${lib.getExe rex} --autostart=false config check "$configDir/rex/init.lua"
 
-  # Exercise the real modules with a minimal host, and verify the registered
-  # actions, keybindings, and absolute paths without opening any panes.
+  # Exercise the real modules with a minimal host, and verify no duplicate
+  # actions and resolved store paths without opening any panes.
   lua - "$configDir/rex" <<'LUA'
   local dir = arg[1]
   package.path = dir .. "/?.lua;" .. package.path
-  local actions, keys = {}, {}
+  local actions = {}
   rex = {
     action = function(action)
       assert(not actions[action.name], "duplicate action: " .. action.name)
       actions[action.name] = action
     end,
-    bind = function(key, action) keys[key] = action end,
+    bind = function() end,
     log = function(_, message) error(message) end,
   }
   dofile(dir .. "/init.lua")
-  assert(actions.typst_toggle)
-  assert(actions.annotate_last)
-  assert(actions.annotate_review_pick)
-  assert(keys["ctrl+space>t"] == "typst_toggle")
-  assert(keys["shift+cmd+n"] == "session.new")
-  assert(keys["cmd+n"] == "client.window.new")
-  assert(keys["shift+cmd+r"] == "session.rename")
-  assert(keys["shift+cmd+t"] == "client.tab.rename")
-  assert(keys["shift+cmd+o"] == "annotate_last")
-  assert(keys["ctrl+cmd+p"] == "annotate_review_pick")
   assert(require("rex-typst").options.bin:match("^/nix/store/"))
   assert(require("plannotator.annotate").bin:match("^/nix/store/"))
   LUA

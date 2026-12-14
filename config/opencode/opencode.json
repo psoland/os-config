@@ -50,6 +50,14 @@
     "external_directory": "allow"
   },
   "agents": {
+    "neon": {
+      "description": "General-purpose Gemini 4 Neon agent on the Google AI Ultra plan for research, debugging, and development.",
+      "mode": "all",
+      "model": "google-ai-plan/gemini-4-neon#medium",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "allow" }
+      ]
+    },
     "terra": {
       "description": "Fast, efficient agent for routine tasks, visual analysis, computer use, and drafting or revising text. Use luna-worker for mechanical coding tasks; escalate complex debugging or implementation decisions to Sol.",
       "mode": "all",

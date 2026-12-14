@@ -24,7 +24,7 @@ if [ ! -d "$requested_dir" ]; then
 fi
 
 working_dir="$(cd -- "$requested_dir" && pwd -P)"
-printf -v opencode_cmd 'opencode2 %q' "$working_dir"
+printf -v opencode_cmd 'opencode %q' "$working_dir"
 
 case "$session_name" in
   *[.:]*)

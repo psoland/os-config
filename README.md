@@ -37,11 +37,9 @@ and platform artifacts with
 [Herdr Core](config/herdr/core.md) is installed alongside TUI for the native
 mobile app, with SSH-discoverable launchers and a shared-agent terminal workflow.
 
-OpenCode V2 is pinned for Linux and Apple Silicon macOS. Both `opencode` and
-`opencode2` run V2; the V1 package is no longer installed. Existing credentials,
-configuration, and session data are retained.
-Check the package and all host profiles with
-`nix build --impure --no-link --file tests/opencode/package.nix`.
+OpenCode is installed from nixpkgs (`pkgs.opencode`) on Linux and Apple Silicon
+macOS, with plugins and `cli.json` managed by
+`modules/home/programs/opencode.nix`.
 
 ## Repository Layout
 

@@ -23,7 +23,7 @@ in
     ../../modules/home/programs/zsh.nix
     ../../modules/home/programs/starship.nix
     ../../modules/home/programs/nvim.nix
-    ../../modules/home/programs/opencode2.nix
+    ../../modules/home/programs/opencode.nix
     ../../modules/home/programs/clef.nix
     ../../modules/home/programs/agent-mcp.nix
     ../../modules/home/programs/antigravity.nix

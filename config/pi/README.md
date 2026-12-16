@@ -3,8 +3,16 @@
 [modules/home/programs/pi.nix](../../modules/home/programs/pi.nix) uses Home
 Manager's `programs.pi-coding-agent` for the package, keybindings, and shared
 instructions, and adds the command palette and prompts. The shared agent MCP
-module still supplies MCP configuration. Pi's normal preferences, models, and
+module still supplies MCP configuration. Pi's preferences, local providers, and
 credentials stay local.
+
+[Shared ChatGPT model limits](../agents/chatgpt-models.json) describe the
+subscription window for the current OpenAI models, not the public API-key
+window. Home Manager merges their context overrides into Pi's writable
+`models.json` on activation without replacing local providers or other model
+metadata. If a host sets Home Manager's `programs.pi-coding-agent.models`, that
+option owns the whole file instead. OpenCode uses the same limits, including
+its speed variants.
 
 ## Upstream subagents
 
@@ -16,8 +24,13 @@ is needed. Don't also load an npm-installed copy in the same Pi session.
 
 After applying the Home Manager configuration, start a fresh Pi session:
 
-- Use `/run reviewer <task>` for a foreground review, or add `--bg` for a
-  detached run.
+- Use `/run neon <task>`, `/run sol <task>`, or `/run luna <task>` to
+  delegate to a specific model without switching the parent session. The
+  [definitions](agents/) add no role prompt and start with a fresh
+  conversation by default. Sign in to the corresponding provider in Pi on
+  each host where you want to use it.
+- Use `/run reviewer <task>` for a foreground review, or add `--bg` to any
+  `/run` command for a detached run.
 - Use `/subagents-fleet` to inspect or stop work, and `/subagents-doctor` for
   diagnostics. Both are searchable in `Ctrl+P`.
 

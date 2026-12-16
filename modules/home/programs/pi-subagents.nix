@@ -56,6 +56,12 @@ in
       }
     '';
 
+    # Link individual definitions without replacing the user's agents directory.
+    home.file."${pi.configDir}/agents" = {
+      source = ../../../config/pi/agents;
+      recursive = true;
+    };
+
     home.activation.piSubagentsSettings = lib.hm.dag.entryAfter [ "linkGeneration" ] (
       lib.hm.generators.mkImpureConfigMerger {
         inherit pkgs;

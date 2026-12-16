@@ -10,7 +10,8 @@ let
   jsonFormat = pkgs.formats.json { };
   python = pkgs.python3.withPackages (ps: [ ps.json5 ]);
 
-  staticServers = (builtins.fromJSON (builtins.readFile ../../../config/agents/mcp.json)).mcpServers or { };
+  staticServers =
+    (builtins.fromJSON (builtins.readFile ../../../config/agents/mcp.json)).mcpServers or { };
   piServers = (builtins.fromJSON (builtins.readFile ../../../config/agents/pi-mcp.json)).mcpServers;
 
   normalizeServer =
@@ -19,8 +20,9 @@ let
       hasUrl = (server.url or null) != null;
       hasCommand = (server.command or null) != null;
     in
-    assert lib.assertMsg (hasUrl != hasCommand)
-      "programs.agentMcp.servers.${name} must specify exactly one of `url` or `command`";
+    assert lib.assertMsg (
+      hasUrl != hasCommand
+    ) "programs.agentMcp.servers.${name} must specify exactly one of `url` or `command`";
     if hasUrl then
       {
         inherit (server) url;
@@ -70,25 +72,37 @@ let
     lib.mapAttrs toOpencodeServer mergedServers
   );
 
-  opencodeConfigFile =
-    pkgs.runCommand "opencode.json" { nativeBuildInputs = [ python ]; } ''
-      python - ${../../../config/opencode/opencode.json} ${opencodeMcpFile} "$out" <<'PY'
-      import json
-      import sys
-      import json5
+  chatgptModels = ../../../config/agents/chatgpt-models.json;
+  opencodeConfigFile = pkgs.runCommand "opencode.json" { nativeBuildInputs = [ python ]; } ''
+    python - ${../../../config/opencode/opencode.json} ${opencodeMcpFile} ${chatgptModels} "$out" <<'PY'
+    import json
+    import sys
+    import json5
 
-      with open(sys.argv[1]) as source:
-          config = json5.load(source)
-      with open(sys.argv[2]) as source:
-          servers = json.load(source)
+    with open(sys.argv[1]) as source:
+        config = json5.load(source)
+    with open(sys.argv[2]) as source:
+        servers = json.load(source)
 
-      config["mcp"] = {"servers": servers}
+    config["mcp"] = {"servers": servers}
 
-      with open(sys.argv[3], "w") as output:
-          json.dump(config, output, indent=2)
-          output.write("\n")
-      PY
-    '';
+    with open(sys.argv[3]) as source:
+        chatgpt = json.load(source)
+    context = chatgpt["contextWindow"]
+    output = chatgpt["maxOutputTokens"]
+    models = config.setdefault("providers", {}).setdefault("openai", {}).setdefault("models", {})
+    for model, variants in chatgpt["models"].items():
+        for model_id in [model, *variants]:
+            # Leave room for the full output budget within the subscription window.
+            models.setdefault(model_id, {})["limit"] = {
+                "context": context, "input": context - output, "output": output,
+            }
+
+    with open(sys.argv[4], "w") as output:
+        json.dump(config, output, indent=2)
+        output.write("\n")
+    PY
+  '';
 
   serverType = lib.types.submodule {
     options = {

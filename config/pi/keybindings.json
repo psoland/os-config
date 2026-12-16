@@ -1,6 +1,5 @@
 {
-  "app.editor.external": "ctrl+e",
-  "tui.editor.cursorLineEnd": "end",
+  "app.editor.external": [],
   "app.model.cycleForward": [],
   "app.model.cycleBackward": [],
   "app.session.togglePath": "ctrl+shift+p",

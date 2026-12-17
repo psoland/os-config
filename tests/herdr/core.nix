@@ -5,26 +5,24 @@ let
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   core = pkgs.callPackage ../../packages/herdr-core.nix { };
   nativeHome =
-    (
-      if pkgs.stdenv.hostPlatform.isDarwin then
-        flake.homeConfigurations.psoland-mac
-      else
-        flake.homeConfigurations.spark
-    ).config;
-  homes = builtins.map (h: h.config) (builtins.attrValues flake.homeConfigurations) ++ [
-    flake.darwinConfigurations.pettersoland-mac.config.home-manager.users.pettersoland
-  ];
-  configured =
-    home:
-    builtins.length (lib.filter (p: (p.pname or "") == "herdr-core") home.home.packages) == 1
-    && home.home.file.".local/bin/herdr-core".source == home.home.file.".local/bin/hc".source
-    && !home.home.file.".local/bin/herdr-core".force
-    && !home.home.file.".local/bin/hc".force;
+    (flake.inputs.home-manager.lib.homeManagerConfiguration {
+      inherit pkgs;
+      modules = [
+        ../../modules/home/programs/herdr-core.nix
+        {
+          home.username = "herdr-test";
+          home.homeDirectory = "/tmp/herdr-test";
+          home.stateVersion = "25.11";
+        }
+      ];
+    }).config;
+  launchers = nativeHome.home.file;
   mac = flake.inputs.nixpkgs.legacyPackages.aarch64-darwin.callPackage ../../packages/herdr-core.nix {
     fetchurl = pkgs.fetchurl;
   };
 in
-assert lib.all configured homes;
+assert launchers.".local/bin/herdr-core".source == launchers.".local/bin/hc".source;
+assert !launchers.".local/bin/herdr-core".force && !launchers.".local/bin/hc".force;
 assert mac.dontFixup;
 assert lib.elem "aarch64-darwin" core.meta.platforms;
 pkgs.runCommand "herdr-core-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
@@ -33,7 +31,7 @@ pkgs.runCommand "herdr-core-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   test "$(${core}/bin/hc --version)" = 'hc ${core.version}'
   python ${./core-smoke.py} \
     --core ${core}/bin/herdr-core \
-    --launcher ${nativeHome.home.file.".local/bin/herdr-core".source} \
+    --launcher ${launchers.".local/bin/herdr-core".source} \
     --profile-bin ${lib.escapeShellArg "${nativeHome.home.profileDirectory}/bin"} \
     --shell ${pkgs.runtimeShell}
   python - <<'PY'

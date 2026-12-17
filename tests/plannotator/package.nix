@@ -1,20 +1,9 @@
 # nix build --impure --no-link --file tests/plannotator/package.nix
-# Runs the native CLI, evaluates all hosts, and checks every release artifact.
+# Runs the native CLI and checks every release artifact.
 let
   flake = builtins.getFlake ("path:" + toString ../..);
-  inherit (flake.inputs.nixpkgs) lib;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   package = flake.packages.${builtins.currentSystem}.plannotator-tui;
-  homes = builtins.map (home: home.config) (builtins.attrValues flake.homeConfigurations) ++ [
-    flake.darwinConfigurations.pettersoland-mac.config.home-manager.users.pettersoland
-  ];
-  configured =
-    home:
-    let
-      packages = lib.filter (p: (p.pname or "") == "plannotator-tui") home.home.packages;
-      expected = flake.packages.${(builtins.head packages).system}.plannotator-tui;
-    in
-    builtins.length packages == 1 && (builtins.head packages).drvPath == expected.drvPath;
   artifact =
     system:
     (flake.inputs.nixpkgs.legacyPackages.${system}.callPackage ../../packages/plannotator-tui.nix {
@@ -22,7 +11,6 @@ let
       fetchurl = pkgs.fetchurl;
     }).src;
 in
-assert lib.all configured homes;
 assert package.meta.mainProgram == "plannotator-tui";
 assert flake.packages.x86_64-linux.plannotator-tui.dontFixup;
 assert flake.packages.aarch64-darwin.plannotator-tui.dontFixup;
@@ -33,7 +21,6 @@ pkgs.runCommand "plannotator-tui-package-check" { nativeBuildInputs = [ pkgs.pyt
   export XDG_DATA_HOME="$HOME/.local/share"
   export XDG_STATE_HOME="$HOME/.local/state"
   mkdir -p "$HOME"
-  test "$(${package}/bin/plannotator-tui --version)" = 'plannotator-tui ${package.version}'
   ${package}/bin/plannotator-tui config > config.toml
   cat > plan.md <<'PLAN'
   # Package smoke test

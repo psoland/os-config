@@ -97,11 +97,10 @@ test("groups by local calendar day and supplies a title for untitled sessions", 
   ])
 })
 
-test("registers palette, slash command and the session-list binding without reusing display shortcuts", () => {
+test("registers the picker in the palette and as a slash command, then unregisters it on cleanup", () => {
   const h = harness()
   const { command, cleanup } = h.start()
   assert.equal(command.id, "session.list.worktree")
-  assert.equal(command.bind, "<leader>l")
   assert.equal(command.palette, true)
   assert.equal(command.slash.name, "worktree-sessions")
   assert.equal(typeof cleanup, "function")

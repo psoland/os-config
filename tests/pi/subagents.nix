@@ -23,7 +23,14 @@ let
         }
       ];
     }).config;
-  enabled = hm { enable = true; };
+  enabled = hm {
+    enable = true;
+    # Control the test's execution mode and nested merge fixture independently of user defaults.
+    subagents.settings = {
+      asyncByDefault = false;
+      scheduledRuns.enabled = false;
+    };
+  };
   optedOut = hm {
     enable = true;
     subagents.enable = false;

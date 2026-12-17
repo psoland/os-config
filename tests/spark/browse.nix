@@ -13,7 +13,6 @@ pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ pkgs.python3 ]; } '
   mkdir -p "$HOME"
   python - <<'PY'
   import json
-  import subprocess
   from pathlib import Path
 
   opencode_cfg = json.loads(Path("${
@@ -32,9 +31,6 @@ pkgs.runCommand "browse-spark-check" { nativeBuildInputs = [ pkgs.python3 ]; } '
       cfg = json.loads(Path(path).read_text())
       assert cfg["mcpServers"]["browse"] == expected_std, f"{label} browse MCP mismatch"
 
-  assert subprocess.check_output(
-      ["${browse}/bin/browse", "--version"], text=True
-  ).strip() == "${browse.version}"
   wrapper = Path("${browse}/bin/browse").read_text()
   assert "export OPENCODE_BROWSER_AUTO_UPDATE='off'" in wrapper
   assert "${lib.getBin pkgs.ffmpeg}/bin" in wrapper

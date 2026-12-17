@@ -7,27 +7,21 @@ let
   bundle = flake.packages.aarch64-linux.tailnet-proxy;
   ocmaxBundle = flake.packages.aarch64-linux.ocmax-tailnet-proxy;
   spark = flake.homeConfigurations.spark.config;
-  personalConfig = spark.xdg.configFile."caddy/Caddyfile".text;
+  personalConfig = spark.xdg.configFile."caddy/Caddyfile".source;
   tailnetctl = lib.findFirst (p: (p.name or "") == "tailnetctl") null spark.home.packages;
   settings = lib.importJSON ../../config/tailnet/spark.json;
   zone = builtins.head settings.zones;
 in
-assert lib.hasInfix "admin 127.0.0.1:2020" personalConfig;
-assert lib.hasInfix "http://:18000" personalConfig;
-assert lib.hasInfix "bind 127.0.0.1" personalConfig;
-assert !(lib.hasInfix ":8000 {" personalConfig);
 assert tailnetctl != null;
 pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
   export HOME="$TMPDIR/home"
   mkdir -p "$HOME" routes/sites
   ${bundle}/caddy list-modules | grep -Fx dns.providers.cloudflare
-  test "$(cat ${bundle}/routes-dir)" = ${settings.routesDir}
   test -x ${tailnetctl}/bin/tailnetctl
-  for proxy in ${bundle} ${ocmaxBundle}; do
-    test -x "$proxy/bin/tailnetctl-admin"
-    grep -Fx '${settings.routeUser} ALL=(root) NOPASSWD: NOSETENV: /nix/var/nix/gcroots/mujo-tailnet-proxy/bin/tailnetctl-admin' "$proxy/sudoers"
-    test "$(grep -cv '^#' "$proxy/sudoers")" -eq 1
-  done
+
+  test -x ${bundle}/bin/tailnetctl-admin
+  test -x ${ocmaxBundle}/bin/tailnetctl-admin
+  ${pkgs.caddy}/bin/caddy adapt --config ${personalConfig} --adapter caddyfile > personal.json
 
   # The production config must load with no routes and with a tailnetctl route.
   ${bundle}/caddy adapt --config ${bundle}/Caddyfile --adapter caddyfile > empty.json
@@ -43,8 +37,21 @@ pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } 
   python - <<'PY'
   import json
   from pathlib import Path
+  from urllib.parse import urlsplit
 
-  def server(name, ip, zones):
+  # Keep both personal listeners private and clear of aiservices' HTTP and admin ports.
+  personal = json.loads(Path('personal.json').read_text())
+  [model_server] = personal['apps']['http']['servers'].values()
+  [listener] = model_server['listen']
+  admin = personal['admin']['listen']
+  assert listener == urlsplit('${spark.dotfiles.clef.baseUrl}').netloc
+  assert listener != admin
+  for address in (listener, admin):
+      host, port = address.rsplit(':', 1)
+      assert host == '127.0.0.1' and int(port) not in (8000, 2019), address
+
+  def server(name, settings):
+      ip, zones = settings['tailscaleIPv4'], settings['zones']
       config = json.loads(Path(name).read_text())
       assert config['admin']['listen'] == 'unix//run/mujo-tailnet-caddy/admin.sock'
       dns = config['apps']['tls']['automation']['policies'][0]['issuers'][0]['challenges']['dns']
@@ -60,16 +67,25 @@ pkgs.runCommand "tailnet-proxy-check" { nativeBuildInputs = [ pkgs.python3 ]; } 
       exact = [route for route in server['routes'] if route is not site]
       return site['handle'][0]['routes'], exact
 
-  spark = ('${settings.tailscaleIPv4}', ['mujo.no', 'mujo.dev'])
-  [fallback], [] = server('empty.json', *spark)
+  spark = json.loads(Path('${../../config/tailnet/spark.json}').read_text())
+  ocmax = json.loads(Path('${../../config/tailnet/ocmax.json}').read_text())
+  for proxy, settings in [(Path('${bundle}'), spark), (Path('${ocmaxBundle}'), ocmax)]:
+      assert (proxy / 'routes-dir').read_text().strip() == settings['routesDir']
+      assert (proxy / 'route-user').read_text().strip() == settings['routeUser']
+      sudoers = (proxy / 'sudoers').read_text().splitlines()
+      assert [line for line in sudoers if not line.startswith('#')] == [
+          settings['routeUser'] + ' ALL=(root) NOPASSWD: NOSETENV: /nix/var/nix/gcroots/mujo-tailnet-proxy/bin/tailnetctl-admin'
+      ]
+
+  [fallback], [] = server('empty.json', spark)
   assert fallback['handle'][0]['handler'] == 'subroute'
-  routes, [nested] = server('routed.json', *spark)
+  routes, [nested] = server('routed.json', spark)
   assert len(routes) == 2
   assert routes[0]['match'] == [{'host': ['demo.${zone}']}]
   assert 'match' not in routes[-1], 'fallback must be ordered last'
   assert nested['match'] == [{'host': ['demo.nagori.previews.${zone}']}]
   assert nested['handle'][0]['routes'][0]['handle'][0]['upstreams'] == [{'dial': '127.0.0.1:3002'}]
-  [fallback], [] = server('ocmax.json', '100.96.63.62', ['psoland.dev'])
+  [fallback], [] = server('ocmax.json', ocmax)
   assert fallback['handle'][0]['handler'] == 'subroute'
   unit = Path('${bundle}/mujo-tailnet-caddy.service').read_text()
   for required in [

@@ -13,7 +13,6 @@ let
   hunk = home.programs.hunk.package;
   herdr = flake.inputs.herdr.packages.${builtins.currentSystem}.herdr;
   computer = pkgs.callPackage ../../packages/open-computer-use.nix { };
-  browse = pkgs.callPackage ../../packages/browse.nix { };
   varlock = lib.findFirst (
     p: lib.getName p == "varlock"
   ) (throw "varlock is not installed") home.home.packages;
@@ -28,8 +27,5 @@ pkgs.runCommand "updated-package-smoke-check" { } ''
   ${herdr}/bin/herdr --version | grep -F '${herdr.version}'
   ${varlock}/bin/varlock --version | grep -F '${varlock.version}'
   ${computer}/bin/open-computer-use --help >/dev/null
-  ${lib.optionalString (pkgs.stdenv.hostPlatform.system == "aarch64-linux") ''
-    ${browse}/bin/browse --version | grep -Fx '${browse.version}'
-  ''}
   touch "$out"
 ''

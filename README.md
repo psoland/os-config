@@ -30,8 +30,8 @@ to upgrade. Configuration and review state remain writable in its normal XDG
 directories; no agent hooks or Herdr plugins are installed.
 
 Build it independently with `nix build .#plannotator-tui` or launch it with
-`nix run .#plannotator-tui -- plan.md`. Validate the native CLI, all host profiles,
-and platform artifacts with
+`nix run .#plannotator-tui -- plan.md`. Validate the native CLI and platform
+artifacts with
 `nix build --impure --no-link --file tests/plannotator/package.nix`.
 
 [Herdr Core](config/herdr/core.md) is installed alongside TUI for the native

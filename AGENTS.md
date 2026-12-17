@@ -2,7 +2,7 @@
 
 This repository manages multi-platform user environments and host setups with Nix flakes, Home Manager, and `nix-darwin`.
 
-> **Note:** `config/agents/AGENTS.md` is the *global user-level* instruction file deployed to coding agents. This file is strictly for working on this dotfiles repository.
+> **Note:** `config/agents/AGENTS.md` is the _global user-level_ instruction file deployed to coding agents. This file is strictly for working on this dotfiles repository.
 
 ## Architecture & Layout
 
@@ -42,7 +42,7 @@ This repository manages multi-platform user environments and host setups with Ni
 
 ## Testing Guidelines
 
-Keep tests focused on catching real breakage without creating friction when extending hosts or tweaking preferences:
+**A test should fail when something breaks, not when I change my mind.**
 
 - **Test behavior and invariants:** Add tests for non-trivial logic, root/system scripts, live config-mutation hooks, and genuine package/config smoke checks (e.g., binary execution, cross-platform ELF/Mach-O headers, syntax/schema validation such as TOML parsing or YAML frontmatter).
 - **Do not mirror personal config:** Never assert specific models, themes, keybindings, aliases, hardcoded skill/command lists, full-file snapshots of unrelated settings (e.g., all MCP servers), or hardcoded pinned versions that already live in `packages/pins.json` / `flake.lock`.

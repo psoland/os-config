@@ -8,19 +8,11 @@ let
   ];
   managed = lib.filter (home: home.programs.rex.enable or false) allHomes;
   workMac = flake.darwinConfigurations.pettersoland-mac.config.home-manager.users.pettersoland;
-  files = [
-    "rex/init.lua"
-    "rex/shared.lua"
-    "rex/rex-typst.lua"
-    "rex/plannotator/annotate.lua"
-    "rex/dotfiles-paths.lua"
-  ];
+  rexFiles = home: lib.filterAttrs (name: _: lib.hasPrefix "rex/" name) home.xdg.configFile;
   configured =
     home:
-    home.home.activation.reloadRex.after == [ "linkGeneration" ]
-    && lib.all (name: builtins.hasAttr name home.xdg.configFile) files
-    && lib.all (name: !home.xdg.configFile.${name}.force) files
-    && builtins.length (lib.filter (p: (p.pname or "") == "rex-typst") home.home.packages) == 1;
+    lib.elem "linkGeneration" home.home.activation.reloadRex.after
+    && lib.all (file: !file.force) (builtins.attrValues (rexFiles home));
   # Also usable on x86_64 Linux, where no real host enables Rex yet.
   nativeHome =
     (flake.inputs.home-manager.lib.homeManagerConfiguration {
@@ -45,7 +37,7 @@ let
   links = lib.concatMapStringsSep "\n" (name: ''
     mkdir -p "$(dirname "$configDir/${name}")"
     ln -s ${nativeHome.xdg.configFile.${name}.source} "$configDir/${name}"
-  '') files;
+  '') (builtins.attrNames (rexFiles nativeHome));
 in
 assert managed != [ ];
 assert lib.all configured managed;

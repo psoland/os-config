@@ -9,7 +9,7 @@ through Nix and runs the systemd user service. Other hosts are unchanged.
 
 | File in this directory | Used as |
 | --- | --- |
-| `shared.lua` | Shared plugin setup, actions, and keybindings |
+| `shared.lua` | Shared plugin setup and keybindings |
 | `spark.lua` | Personal Spark's `~/.config/rex/init.lua` |
 | `personal-mac.lua` | Personal Mac's `~/.config/rex/init.lua` |
 | `work-mac.lua` | Work Mac's `~/.config/rex/init.lua` |
@@ -81,11 +81,10 @@ rex -S psoland@spark-rex keymap
 
 ## Theme
 
-Rex saves its theme on each client. On each Mac, run **Use Ghostty Theme** from
-the Rex command palette once after applying the dotfiles. It sets Rex to dark
-appearance and imports Catppuccin Mocha from `/Applications/Ghostty.app`.
-On iOS, import the same Ghostty theme file under **Settings → Themes** and
-select it as the dark theme.
+Home Manager sets Rex to dark appearance with Catppuccin Mocha on both Macs.
+It uses the same palette file as Ghostty and preserves other custom themes.
+If Rex was open during activation, reopen the app if it still shows the old
+theme. On iOS, import the palette manually under **Settings → Themes**.
 
 ## Shortcuts
 

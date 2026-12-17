@@ -1,5 +1,6 @@
 { ... }:
 {
+  xdg.configFile."ghostty/themes/Catppuccin Mocha".source = ../../../config/ghostty/catppuccin-mocha;
   xdg.configFile."ghostty/config".text = ''
     font-size=16
     theme = Catppuccin Mocha

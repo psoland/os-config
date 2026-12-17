@@ -41,6 +41,15 @@ in
     '';
   };
 
+  home.activation.setRexTheme = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (
+    lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+      if ! run ${lib.getExe pkgs.python3} ${../../../config/rex/set-mac-theme.py} \
+        ${../../../config/ghostty/catppuccin-mocha} "Catppuccin Mocha"; then
+        warnEcho "Rex theme update failed; continuing activation."
+      fi
+    ''
+  );
+
   home.activation.reloadRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     (
       # apply may be running inside a Rex session on another server.

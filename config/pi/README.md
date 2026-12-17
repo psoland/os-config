@@ -3,8 +3,22 @@
 [modules/home/programs/pi.nix](../../modules/home/programs/pi.nix) uses Home
 Manager's `programs.pi-coding-agent` for the package, keybindings, and shared
 instructions, and adds the command palette and prompts. The shared agent MCP
-module still supplies MCP configuration. Pi's preferences, local providers, and
-credentials stay local.
+module still supplies MCP configuration. Unmanaged preferences, local providers,
+and credentials stay local.
+
+## Model shortlist
+
+Edit [`settings.json`](settings.json) to change the shared `enabledModels` list.
+After applying the configuration and starting a new Pi session, `Ctrl+L` opens
+this shortlist for models available on that machine. Press `Tab` in the picker
+for the full catalog. Each machine still needs credentials for the providers it
+uses.
+
+Home Manager replaces `enabledModels` on each activation while preserving other
+keys in Pi's writable `settings.json`. The next activation overwrites local edits
+saved from `/scoped-models`; update the file in this repo to share them.
+
+## Model metadata
 
 [Shared ChatGPT model limits](../agents/chatgpt-models.json) describe the
 subscription window for the current OpenAI models, not the public API-key

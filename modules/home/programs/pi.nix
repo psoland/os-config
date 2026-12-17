@@ -20,6 +20,8 @@ in
     programs.pi-coding-agent = {
       context = ../../../config/agents/AGENTS.md;
       keybindings = builtins.fromJSON (builtins.readFile ../../../config/pi/keybindings.json);
+      settings = builtins.fromJSON (builtins.readFile ../../../config/pi/settings.json);
+      mutableSettings = true;
       subagents.enable = lib.mkDefault true;
     };
 

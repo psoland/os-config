@@ -65,8 +65,86 @@ pkgs.runCommand "rex-config-check" { nativeBuildInputs = [ pkgs.lua ]; } ''
     log = function(_, message) error(message) end,
   }
   dofile(dir .. "/init.lua")
+  assert(require("lazygit").options.bin:match("^/nix/store/"))
   assert(require("rex-typst").options.bin:match("^/nix/store/"))
   assert(require("plannotator.annotate").bin:match("^/nix/store/"))
+
+  -- Exercise lazygit popup open, reuse, toggle minimize/restore, and pruning.
+  local layers = {
+    {
+      layer_id = "layer:tiled",
+      kind = "tiled",
+      blocks = { { block_id = "block:hunk", label = "shell" } },
+    },
+  }
+  local new_layer_calls = {}
+  local state_calls = {}
+  local next_id = 0
+  rex.block = {
+    call = function(creator, method, req)
+      assert(creator == "com.superlogical.terminal" and method == "process")
+      if req.block_id == "block:hunk" then
+        return { foreground = { cwd = "/repo/from-pane" } }
+      end
+      return {}
+    end,
+  }
+  rex.session = {
+    view = function()
+      return { windows = { { window_id = "window:1", layers = layers } } }
+    end,
+    new_layer = function(req)
+      next_id = next_id + 1
+      local lid = "layer:lg-" .. next_id
+      local bid = "block:lg-" .. next_id
+      new_layer_calls[#new_layer_calls + 1] = req
+      layers[#layers + 1] = {
+        layer_id = lid,
+        kind = "floating",
+        blocks = { { block_id = bid, label = req.layout.block.label } },
+      }
+      return { layer_id = lid, block_ids = { bid } }
+    end,
+    set_layer_state = function(req)
+      state_calls[#state_calls + 1] = req
+      for _, l in ipairs(layers) do
+        if l.layer_id == req.layer_id then
+          l.state = req.state
+        end
+      end
+      return { revision = #state_calls }
+    end,
+  }
+
+  -- Open from pane cwd
+  local first = actions.lazygit_open.run({ block_id = "block:hunk" }, {})
+  assert(first.layer_id == "layer:lg-1" and first.block_id == "block:lg-1")
+  assert(new_layer_calls[1].window_id == "window:1")
+  assert(new_layer_calls[1].focus == true)
+  assert(new_layer_calls[1].layout.block.options.cwd == "/repo/from-pane")
+
+  -- Opening again from same pane reuses & focuses existing layer
+  local reused = actions.lazygit_open.run({ block_id = "block:hunk" }, { cwd = "/ignored" })
+  assert(reused.reused == true and reused.block_id == "block:lg-1")
+  assert(#new_layer_calls == 1)
+  assert(state_calls[1].state == "normal" and state_calls[1].focus == true)
+
+  -- Toggling while focused inside lazygit minimizes it
+  local minimized = actions.lazygit_toggle.run({ block_id = "block:lg-1" }, {})
+  assert(minimized.state == "minimized" and minimized.layer_id == "layer:lg-1")
+  assert(state_calls[2].state == "minimized")
+
+  -- Toggling from originating pane restores it
+  local restored = actions.lazygit_toggle.run({ block_id = "block:hunk" }, {})
+  assert(restored.reused == true and restored.state == "normal")
+  assert(state_calls[3].state == "normal" and state_calls[3].focus == true)
+
+  -- After lazygit exits and its floating layer disappears, open creates a fresh one with explicit cwd
+  table.remove(layers, 2)
+  local second = actions.lazygit_open.run({ block_id = "block:hunk" }, { cwd = "/repo/explicit" })
+  assert(second.layer_id == "layer:lg-2" and second.block_id == "block:lg-2")
+  assert(#new_layer_calls == 2)
+  assert(new_layer_calls[2].layout.block.options.cwd == "/repo/explicit")
   LUA
 
   source ${flake.inputs.home-manager}/lib/bash/home-manager.sh

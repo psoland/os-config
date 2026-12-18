@@ -10,6 +10,7 @@ through Nix and runs the systemd user service. Other hosts are unchanged.
 | File in this directory | Used as |
 | --- | --- |
 | `shared.lua` | Shared plugin setup and keybindings |
+| `lazygit.lua` | Floating Lazygit popup actions (`lazygit_toggle`, `lazygit_open`) |
 | `spark.lua` | Personal Spark's `~/.config/rex/init.lua` |
 | `personal-mac.lua` | Personal Mac's `~/.config/rex/init.lua` |
 | `work-mac.lua` | Work Mac's `~/.config/rex/init.lua` |
@@ -103,6 +104,9 @@ theme. On iOS, import the palette manually under **Settings → Themes**.
   The upstream default shortcuts are Shift+Cmd+O (agent replies),
   Alt+Shift+Cmd+O (newest reply), Ctrl+Cmd+O (folder), and Ctrl+Cmd+P (change
   picker). Other review actions are available through the Annotate palette.
+- **Lazygit popup:** `Ctrl+Cmd+G` toggles a floating Lazygit layer for the
+  focused pane's working directory (and `Ctrl+G` inside Hunk opens the same
+  popup and refreshes the diff when Lazygit exits).
 - **Typst preview:** `Ctrl+Space`, then `t`, toggles a preview beside the editor.
   `packages/rex-typst.nix` builds a pinned upstream revision and installs its Lua
   module. No separate Typst compiler is needed. Upstream has not declared a

@@ -7,6 +7,11 @@ require("rex-typst").setup {
 }
 rex.bind("ctrl+space>t", "typst_toggle")
 
+require("lazygit").setup {
+  bin = paths.lazygit,
+}
+rex.bind("ctrl+cmd+g", "lazygit_toggle")
+
 rex.bind("shift+cmd+n", "session.new")
 rex.bind("cmd+n", "client.window.new")
 rex.bind("shift+cmd+r", "session.rename")

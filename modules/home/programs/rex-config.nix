@@ -32,13 +32,16 @@ in
   home.packages = [ typst ];
   xdg.configFile = {
     "rex/shared.lua".source = ../../../config/rex/shared.lua;
+    "rex/lazygit.lua".source = ../../../config/rex/lazygit.lua;
     "rex/rex-typst.lua".source = "${typst}/share/rex/rex-typst.lua";
     "rex/plannotator/annotate.lua".source = annotate;
     "rex/dotfiles-paths.lua".text = ''
       return {
+        lazygit = "${lib.getExe pkgs.lazygit}",
         typst = "${lib.getExe typst}",
       }
     '';
+    "hunk/extensions/lazygit.ts".source = ../../../config/hunk/extensions/lazygit.ts;
   };
 
   home.activation.setRexTheme = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin (

@@ -31,6 +31,7 @@
       "raspberry-pi-imager"
       "tailscale-app"
       "linear"
+      "prusaslicer"
       #"visual-studio-code"
     ];
     masApps = {

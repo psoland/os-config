@@ -181,6 +181,11 @@ in
     recursive = true;
   };
   xdg.configFile."lazygit/config.yml".source = ../../config/lazygit/config.yml;
+  home.file."Library/Application Support/lazygit/config.yml" =
+    lib.mkIf pkgs.stdenv.hostPlatform.isDarwin
+      {
+        source = ../../config/lazygit/config.yml;
+      };
   xdg.configFile."opencode/AGENTS.md".source = ../../config/agents/AGENTS.md;
   xdg.configFile."opencode/tui.json".source = ../../config/opencode/tui.json;
   xdg.configFile."opencode/commands" = {
